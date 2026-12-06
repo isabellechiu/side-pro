@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_228fbcbaba0f56064d7c9b014e188736 {
+                    position: relative;
+                    width: 100.0vw;
+                    height: 100.0vh;
+
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>/*
+ * Glyphicons Halflings -- the icon font used by folium's default Awesome Markers
+ * (Icon(prefix="glyphicon")). Extracted from Bootstrap 3's glyphicon rules only.
+ *
+ * folium previously loaded netdna's bootstrap-glyphicons.css, which despite its
+ * name ships a full Bootstrap-3 base stylesheet (normalize reset + global `body`
+ * rules) that leaked onto the host page (GH-1820). This file provides just the
+ * @font-face and .glyphicon/.glyphicon-* rules needed for the markers, with no
+ * page-wide side effects. Font files are served from jsDelivr.
+ */
+@font-face{font-family:'Glyphicons Halflings';src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot');src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot?#iefix') format('embedded-opentype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.woff') format('woff'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.ttf') format('truetype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.svg#glyphicons-halflingsregular') format('svg');}.glyphicon{position:relative;top:1px;display:inline-block;font-family:'Glyphicons Halflings';font-style:normal;font-weight:normal;line-height:1;-webkit-font-smoothing:antialiased;}
+.glyphicon-asterisk:before{content:"\2a";}
+.glyphicon-plus:before{content:"\2b";}
+.glyphicon-euro:before{content:"\20ac";}
+.glyphicon-minus:before{content:"\2212";}
+.glyphicon-cloud:before{content:"\2601";}
+.glyphicon-envelope:before{content:"\2709";}
+.glyphicon-pencil:before{content:"\270f";}
+.glyphicon-glass:before{content:"\e001";}
+.glyphicon-music:before{content:"\e002";}
+.glyphicon-search:before{content:"\e003";}
+.glyphicon-heart:before{content:"\e005";}
+.glyphicon-star:before{content:"\e006";}
+.glyphicon-star-empty:before{content:"\e007";}
+.glyphicon-user:before{content:"\e008";}
+.glyphicon-film:before{content:"\e009";}
+.glyphicon-th-large:before{content:"\e010";}
+.glyphicon-th:before{content:"\e011";}
+.glyphicon-th-list:before{content:"\e012";}
+.glyphicon-ok:before{content:"\e013";}
+.glyphicon-remove:before{content:"\e014";}
+.glyphicon-zoom-in:before{content:"\e015";}
+.glyphicon-zoom-out:before{content:"\e016";}
+.glyphicon-off:before{content:"\e017";}
+.glyphicon-signal:before{content:"\e018";}
+.glyphicon-cog:before{content:"\e019";}
+.glyphicon-trash:before{content:"\e020";}
+.glyphicon-home:before{content:"\e021";}
+.glyphicon-file:before{content:"\e022";}
+.glyphicon-time:before{content:"\e023";}
+.glyphicon-road:before{content:"\e024";}
+.glyphicon-download-alt:before{content:"\e025";}
+.glyphicon-download:before{content:"\e026";}
+.glyphicon-upload:before{content:"\e027";}
+.glyphicon-inbox:before{content:"\e028";}
+.glyphicon-play-circle:before{content:"\e029";}
+.glyphicon-repeat:before{content:"\e030";}
+.glyphicon-refresh:before{content:"\e031";}
+.glyphicon-list-alt:before{content:"\e032";}
+.glyphicon-flag:before{content:"\e034";}
+.glyphicon-headphones:before{content:"\e035";}
+.glyphicon-volume-off:before{content:"\e036";}
+.glyphicon-volume-down:before{content:"\e037";}
+.glyphicon-volume-up:before{content:"\e038";}
+.glyphicon-qrcode:before{content:"\e039";}
+.glyphicon-barcode:before{content:"\e040";}
+.glyphicon-tag:before{content:"\e041";}
+.glyphicon-tags:before{content:"\e042";}
+.glyphicon-book:before{content:"\e043";}
+.glyphicon-print:before{content:"\e045";}
+.glyphicon-font:before{content:"\e047";}
+.glyphicon-bold:before{content:"\e048";}
+.glyphicon-italic:before{content:"\e049";}
+.glyphicon-text-height:before{content:"\e050";}
+.glyphicon-text-width:before{content:"\e051";}
+.glyphicon-align-left:before{content:"\e052";}
+.glyphicon-align-center:before{content:"\e053";}
+.glyphicon-align-right:before{content:"\e054";}
+.glyphicon-align-justify:before{content:"\e055";}
+.glyphicon-list:before{content:"\e056";}
+.glyphicon-indent-left:before{content:"\e057";}
+.glyphicon-indent-right:before{content:"\e058";}
+.glyphicon-facetime-video:before{content:"\e059";}
+.glyphicon-picture:before{content:"\e060";}
+.glyphicon-map-marker:before{content:"\e062";}
+.glyphicon-adjust:before{content:"\e063";}
+.glyphicon-tint:before{content:"\e064";}
+.glyphicon-edit:before{content:"\e065";}
+.glyphicon-share:before{content:"\e066";}
+.glyphicon-check:before{content:"\e067";}
+.glyphicon-move:before{content:"\e068";}
+.glyphicon-step-backward:before{content:"\e069";}
+.glyphicon-fast-backward:before{content:"\e070";}
+.glyphicon-backward:before{content:"\e071";}
+.glyphicon-play:before{content:"\e072";}
+.glyphicon-pause:before{content:"\e073";}
+.glyphicon-stop:before{content:"\e074";}
+.glyphicon-forward:before{content:"\e075";}
+.glyphicon-fast-forward:before{content:"\e076";}
+.glyphicon-step-forward:before{content:"\e077";}
+.glyphicon-eject:before{content:"\e078";}
+.glyphicon-chevron-left:before{content:"\e079";}
+.glyphicon-chevron-right:before{content:"\e080";}
+.glyphicon-plus-sign:before{content:"\e081";}
+.glyphicon-minus-sign:before{content:"\e082";}
+.glyphicon-remove-sign:before{content:"\e083";}
+.glyphicon-ok-sign:before{content:"\e084";}
+.glyphicon-question-sign:before{content:"\e085";}
+.glyphicon-info-sign:before{content:"\e086";}
+.glyphicon-screenshot:before{content:"\e087";}
+.glyphicon-remove-circle:before{content:"\e088";}
+.glyphicon-ok-circle:before{content:"\e089";}
+.glyphicon-ban-circle:before{content:"\e090";}
+.glyphicon-arrow-left:before{content:"\e091";}
+.glyphicon-arrow-right:before{content:"\e092";}
+.glyphicon-arrow-up:before{content:"\e093";}
+.glyphicon-arrow-down:before{content:"\e094";}
+.glyphicon-share-alt:before{content:"\e095";}
+.glyphicon-resize-full:before{content:"\e096";}
+.glyphicon-resize-small:before{content:"\e097";}
+.glyphicon-exclamation-sign:before{content:"\e101";}
+.glyphicon-gift:before{content:"\e102";}
+.glyphicon-leaf:before{content:"\e103";}
+.glyphicon-eye-open:before{content:"\e105";}
+.glyphicon-eye-close:before{content:"\e106";}
+.glyphicon-warning-sign:before{content:"\e107";}
+.glyphicon-plane:before{content:"\e108";}
+.glyphicon-random:before{content:"\e110";}
+.glyphicon-comment:before{content:"\e111";}
+.glyphicon-magnet:before{content:"\e112";}
+.glyphicon-chevron-up:before{content:"\e113";}
+.glyphicon-chevron-down:before{content:"\e114";}
+.glyphicon-retweet:before{content:"\e115";}
+.glyphicon-shopping-cart:before{content:"\e116";}
+.glyphicon-folder-close:before{content:"\e117";}
+.glyphicon-folder-open:before{content:"\e118";}
+.glyphicon-resize-vertical:before{content:"\e119";}
+.glyphicon-resize-horizontal:before{content:"\e120";}
+.glyphicon-hdd:before{content:"\e121";}
+.glyphicon-bullhorn:before{content:"\e122";}
+.glyphicon-certificate:before{content:"\e124";}
+.glyphicon-thumbs-up:before{content:"\e125";}
+.glyphicon-thumbs-down:before{content:"\e126";}
+.glyphicon-hand-right:before{content:"\e127";}
+.glyphicon-hand-left:before{content:"\e128";}
+.glyphicon-hand-up:before{content:"\e129";}
+.glyphicon-hand-down:before{content:"\e130";}
+.glyphicon-circle-arrow-right:before{content:"\e131";}
+.glyphicon-circle-arrow-left:before{content:"\e132";}
+.glyphicon-circle-arrow-up:before{content:"\e133";}
+.glyphicon-circle-arrow-down:before{content:"\e134";}
+.glyphicon-globe:before{content:"\e135";}
+.glyphicon-tasks:before{content:"\e137";}
+.glyphicon-filter:before{content:"\e138";}
+.glyphicon-fullscreen:before{content:"\e140";}
+.glyphicon-dashboard:before{content:"\e141";}
+.glyphicon-heart-empty:before{content:"\e143";}
+.glyphicon-link:before{content:"\e144";}
+.glyphicon-phone:before{content:"\e145";}
+.glyphicon-usd:before{content:"\e148";}
+.glyphicon-gbp:before{content:"\e149";}
+.glyphicon-sort:before{content:"\e150";}
+.glyphicon-sort-by-alphabet:before{content:"\e151";}
+.glyphicon-sort-by-alphabet-alt:before{content:"\e152";}
+.glyphicon-sort-by-order:before{content:"\e153";}
+.glyphicon-sort-by-order-alt:before{content:"\e154";}
+.glyphicon-sort-by-attributes:before{content:"\e155";}
+.glyphicon-sort-by-attributes-alt:before{content:"\e156";}
+.glyphicon-unchecked:before{content:"\e157";}
+.glyphicon-expand:before{content:"\e158";}
+.glyphicon-collapse-down:before{content:"\e159";}
+.glyphicon-collapse-up:before{content:"\e160";}
+.glyphicon-log-in:before{content:"\e161";}
+.glyphicon-flash:before{content:"\e162";}
+.glyphicon-log-out:before{content:"\e163";}
+.glyphicon-new-window:before{content:"\e164";}
+.glyphicon-record:before{content:"\e165";}
+.glyphicon-save:before{content:"\e166";}
+.glyphicon-open:before{content:"\e167";}
+.glyphicon-saved:before{content:"\e168";}
+.glyphicon-import:before{content:"\e169";}
+.glyphicon-export:before{content:"\e170";}
+.glyphicon-send:before{content:"\e171";}
+.glyphicon-floppy-disk:before{content:"\e172";}
+.glyphicon-floppy-saved:before{content:"\e173";}
+.glyphicon-floppy-remove:before{content:"\e174";}
+.glyphicon-floppy-save:before{content:"\e175";}
+.glyphicon-floppy-open:before{content:"\e176";}
+.glyphicon-credit-card:before{content:"\e177";}
+.glyphicon-transfer:before{content:"\e178";}
+.glyphicon-cutlery:before{content:"\e179";}
+.glyphicon-header:before{content:"\e180";}
+.glyphicon-compressed:before{content:"\e181";}
+.glyphicon-earphone:before{content:"\e182";}
+.glyphicon-phone-alt:before{content:"\e183";}
+.glyphicon-tower:before{content:"\e184";}
+.glyphicon-stats:before{content:"\e185";}
+.glyphicon-sd-video:before{content:"\e186";}
+.glyphicon-hd-video:before{content:"\e187";}
+.glyphicon-subtitles:before{content:"\e188";}
+.glyphicon-sound-stereo:before{content:"\e189";}
+.glyphicon-sound-dolby:before{content:"\e190";}
+.glyphicon-sound-5-1:before{content:"\e191";}
+.glyphicon-sound-6-1:before{content:"\e192";}
+.glyphicon-sound-7-1:before{content:"\e193";}
+.glyphicon-copyright-mark:before{content:"\e194";}
+.glyphicon-registration-mark:before{content:"\e195";}
+.glyphicon-cloud-download:before{content:"\e197";}
+.glyphicon-cloud-upload:before{content:"\e198";}
+.glyphicon-tree-conifer:before{content:"\e199";}
+.glyphicon-tree-deciduous:before{content:"\e200";}
+.glyphicon-briefcase:before{content:"\1f4bc";}
+.glyphicon-calendar:before{content:"\1f4c5";}
+.glyphicon-pushpin:before{content:"\1f4cc";}
+.glyphicon-paperclip:before{content:"\1f4ce";}
+.glyphicon-camera:before{content:"\1f4f7";}
+.glyphicon-lock:before{content:"\1f512";}
+.glyphicon-bell:before{content:"\1f514";}
+.glyphicon-bookmark:before{content:"\1f516";}
+.glyphicon-fire:before{content:"\1f525";}
+.glyphicon-wrench:before{content:"\1f527";}
+</style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+    
+            
+        
+    
+            
+        
+</head>
+<body>
+    
+    <div style='position:fixed;top:10px;right:10px;z-index:9999;background:#fff;padding:10px 12px;border-radius:8px;box-shadow:0 2px 8px #0005;font:13px sans-serif;max-width:430px'>
+    <b>安全路線比較 · Manchester Piccadilly Station → Manchester Arena</b><br><span style='color:#666'>犯罪資料月份: 2026-04, 2026-05, 2026-06, 2026-07, 2026-08 (data.police.uk)</span>
+    <table style='border-collapse:collapse;margin-top:6px' cellpadding=3><tr style='background:#eee'><th>路線</th><th>距離</th><th>步行</th><th>周邊犯罪數</th><th>加權風險/km</th><th>熱點段</th><th>排名</th></tr><tr><td style='color:#f0a500'><b>路線 A</b></td><td>1.87 km</td><td>25 分</td><td>4</td><td><b>6.4</b></td><td>2</td><td>#2</td></tr><tr><td style='color:#d62828'><b>路線 B</b></td><td>2.01 km</td><td>27 分</td><td>5</td><td><b>7.4</b></td><td>3</td><td>#3</td></tr><tr><td style='color:#2e9e4f'><b>路線 C</b></td><td>2.36 km</td><td>32 分</td><td>4</td><td><b>4.9</b></td><td>0</td><td>#1</td></tr></table>
+    <div style='color:#777;margin-top:4px'>綠=風險最低 黃=中 紅=最高;黑虛線=熱點段;紫點=高權重犯罪</div><div style='background:#fee2e2;border:1px solid #ef4444;padding:4px 6px;margin-top:4px;border-radius:4px'>⚠ 此地區警方公開資料覆蓋嚴重不足(大曼徹斯特警察局街頭資料不完整),數字與排名不具參考價值</div></div>
+    
+            <div class="folium-map" id="map_228fbcbaba0f56064d7c9b014e188736" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_228fbcbaba0f56064d7c9b014e188736 = L.map(
+                "map_228fbcbaba0f56064d7c9b014e188736",
+                {
+                    center: [53.48275325, -2.2375029],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 15,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+
+            
+
+        
+    
+            var tile_layer_038aa493a4e97f4a43d0d1aa17adf6ba = L.tileLayer(
+                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                {
+  "minZoom": 0,
+  "maxZoom": 19,
+  "maxNativeZoom": 19,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_038aa493a4e97f4a43d0d1aa17adf6ba.addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var feature_group_31a4b47e7cb398e1ba936fbdaf287330 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var circle_marker_d2dc3814e40ac38a3373ac68afe0c29f = L.circleMarker(
+                [53.480677, -2.235087],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_d2dc3814e40ac38a3373ac68afe0c29f.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-08 · On or near Piccadilly
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_1a6b92f2d24dd7715d0d2058d741486b = L.circleMarker(
+                [53.477047, -2.229974],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_1a6b92f2d24dd7715d0d2058d741486b.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-07 · On or near Shopping Area
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_dd97f1d4fe38ae23dc3bc9c6301903ab = L.circleMarker(
+                [53.486975, -2.241044],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_dd97f1d4fe38ae23dc3bc9c6301903ab.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-07 · On or near Parking Area
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_ca5cc1d80f30d57e4f6e86da32405e9e = L.circleMarker(
+                [53.486975, -2.241044],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_ca5cc1d80f30d57e4f6e86da32405e9e.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-07 · On or near Parking Area
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_0d36d541bbe0587031fb18d3506ccc8d = L.circleMarker(
+                [53.477698, -2.23281],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_0d36d541bbe0587031fb18d3506ccc8d.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-06 · On or near Conference/exhibition Centre
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_95c14cd3a1ebb478a8cecb487c4f99ba = L.circleMarker(
+                [53.480815, -2.242531],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_95c14cd3a1ebb478a8cecb487c4f99ba.bindTooltip(
+                `<div>
+                     妨害公共秩序 · 2026-06 · On or near Brown Street
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var circle_marker_6f6398f3daf5430478f8bea3732c1f73 = L.circleMarker(
+                [53.480003, -2.235023],
+                {"bubblingMouseEvents": true, "color": "#444", "dashArray": null, "dashOffset": null, "fill": true, "fillColor": "#8e24aa", "fillOpacity": 0.75, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "opacity": 1.0, "radius": 3, "stroke": true, "weight": 1}
+            ).addTo(feature_group_31a4b47e7cb398e1ba936fbdaf287330);
+        
+    
+            circle_marker_6f6398f3daf5430478f8bea3732c1f73.bindTooltip(
+                `<div>
+                     暴力與性犯罪 · 2026-05 · On or near Hope Street
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_31a4b47e7cb398e1ba936fbdaf287330.addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var feature_group_5a5ba9d4f05410e69d96776e52c3d9e8 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_632b798a656a76323f01c2a5dce175d9 = L.polyline(
+                [[53.477411, -2.230792], [53.477416, -2.230789], [53.477571, -2.230692], [53.47765, -2.23092], [53.477681, -2.231007], [53.477766, -2.231252], [53.477813, -2.231401], [53.477814, -2.231404], [53.477866, -2.231557], [53.477897, -2.231651], [53.477939, -2.231718], [53.477952, -2.23174], [53.477991, -2.231784], [53.478064, -2.23181], [53.478152, -2.231834], [53.478243, -2.23185], [53.478328, -2.231861], [53.478438, -2.231928], [53.4785, -2.231972], [53.47856, -2.232061], [53.478659, -2.232211], [53.478705, -2.232299], [53.478792, -2.232408], [53.478846, -2.232472], [53.478899, -2.232513], [53.478944, -2.232533], [53.478982, -2.232557], [53.478998, -2.232567], [53.479043, -2.232601], [53.479071, -2.232625], [53.479075, -2.232628], [53.479086, -2.232638], [53.479172, -2.232709], [53.47962, -2.233073], [53.479634, -2.233086], [53.479655, -2.233104], [53.479663, -2.233112], [53.479805, -2.233264], [53.47998, -2.233438], [53.479999, -2.233456], [53.480012, -2.233469], [53.480025, -2.233482], [53.480046, -2.233503], [53.480351, -2.233834], [53.480556, -2.234052], [53.480673, -2.234189], [53.480726, -2.23426], [53.48073, -2.234266], [53.480759, -2.234314], [53.480766, -2.234324], [53.480801, -2.234419], [53.480836, -2.234514], [53.48084, -2.234525], [53.480854, -2.234562], [53.480858, -2.234615], [53.480864, -2.234677], [53.481115, -2.235566], [53.481147, -2.235641], [53.481164, -2.235655], [53.481185, -2.235724], [53.481201, -2.235779], [53.481208, -2.235807], [53.481507, -2.236813], [53.481518, -2.236853], [53.481531, -2.236901], [53.48154, -2.236937], [53.481545, -2.236956], [53.481554, -2.236989], [53.481559, -2.237015], [53.481692, -2.237611], [53.481734, -2.237787], [53.481801, -2.238077], [53.481835, -2.238202], [53.481864, -2.238313], [53.481903, -2.238451], [53.48211, -2.239182], [53.482123, -2.239222], [53.482139, -2.239258], [53.482156, -2.239287], [53.482175, -2.23931], [53.482195, -2.239327], [53.482216, -2.239339], [53.482254, -2.239345], [53.482316, -2.239328], [53.48262, -2.239187], [53.482636, -2.239179], [53.482646, -2.239174], [53.483115, -2.238943], [53.483125, -2.238938], [53.483151, -2.238852], [53.48316, -2.238849], [53.483226, -2.238826], [53.483267, -2.238812], [53.483286, -2.238807], [53.483308, -2.238837], [53.483958, -2.238563], [53.48398, -2.238497], [53.483996, -2.238499], [53.484026, -2.238501], [53.484058, -2.238499], [53.484135, -2.238491], [53.484468, -2.238511], [53.484523, -2.238475], [53.484538, -2.238481], [53.484559, -2.238488], [53.484594, -2.2385], [53.484644, -2.238509], [53.484709, -2.238527], [53.484734, -2.238533], [53.484803, -2.23856], [53.484821, -2.238523], [53.484892, -2.238579], [53.484963, -2.238634], [53.484984, -2.238664], [53.48506, -2.238719], [53.485142, -2.238817], [53.485278, -2.238966], [53.485489, -2.239197], [53.485559, -2.239279], [53.485711, -2.239459], [53.485714, -2.239464], [53.485758, -2.239514], [53.485797, -2.239553], [53.485801, -2.239557], [53.485876, -2.239662], [53.486053, -2.240222], [53.486056, -2.240233], [53.486065, -2.240265], [53.486081, -2.240316], [53.486085, -2.240329], [53.486279, -2.24105], [53.486302, -2.241066], [53.486402, -2.240998], [53.486411, -2.241029], [53.486426, -2.241086], [53.486435, -2.241127], [53.486446, -2.241157], [53.486581, -2.241216], [53.486755, -2.241302], [53.486728, -2.241345], [53.486699, -2.24139], [53.486652, -2.241466], [53.486626, -2.241508], [53.486586, -2.241577], [53.486559, -2.241624], [53.486552, -2.241636], [53.48656, -2.241663], [53.486558, -2.241728], [53.486552, -2.24183], [53.486617, -2.241679], [53.486643, -2.241618], [53.486661, -2.241629], [53.486655, -2.241654], [53.486629, -2.241715], [53.486814, -2.241886], [53.486905, -2.241966], [53.487173, -2.242264], [53.487189, -2.242282], [53.487213, -2.242308], [53.487271, -2.242372], [53.487291, -2.242328], [53.48742, -2.242406], [53.487471, -2.242456], [53.48764, -2.242287], [53.487947, -2.24262], [53.487979, -2.242615], [53.488152, -2.242593], [53.488357, -2.242555], [53.488429, -2.242643], [53.488433, -2.242857], [53.488295, -2.242718], [53.488176, -2.243013], [53.487855, -2.243946]],
+                {"bubblingMouseEvents": true, "color": "#f0a500", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "#f0a500", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.85, "smoothFactor": 1.0, "stroke": true, "weight": 6}
+            ).addTo(feature_group_5a5ba9d4f05410e69d96776e52c3d9e8);
+        
+    
+            poly_line_632b798a656a76323f01c2a5dce175d9.bindTooltip(
+                `<div>
+                     路線 A: 1.87 km, 風險 6.4/km
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_37797ecea1b97383a42384a5a00c438e = L.polyline(
+                [[53.48626233122266, -2.2409880481460096], [53.486278997086956, -2.241049987639275], [53.486301997086976, -2.241065987639275], [53.48640199708706, -2.2409979876391852], [53.48641099708706, -2.241028987639203], [53.4864259970871, -2.241085987639234], [53.48643499708709, -2.241126987639256], [53.486445997087095, -2.2411569876392705], [53.486580997087266, -2.2412159876392503], [53.48675499708741, -2.2413019876392295], [53.48672799708738, -2.2413449876392706], [53.48669899708736, -2.241389987639312], [53.48665199708731, -2.2414659876393825], [53.48662599708729, -2.241507987639422], [53.48658599708726, -2.241576987639484], [53.486558997087236, -2.2416239876395263], [53.48655199708723, -2.241635987639538], [53.4865527585413, -2.2416385575456594]],
+                {"bubblingMouseEvents": true, "color": "#000", "dashArray": "2,8", "dashOffset": null, "fill": false, "fillColor": "#000", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 9}
+            ).addTo(feature_group_5a5ba9d4f05410e69d96776e52c3d9e8);
+        
+    
+            poly_line_37797ecea1b97383a42384a5a00c438e.bindTooltip(
+                `<div>
+                     熱點: 暴力與性犯罪×2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_49b85899910dc9ca318315091e4088c2 = L.polyline(
+                [[53.4865527585413, -2.2416385575456594], [53.486559997087234, -2.241662987639552], [53.48655799708725, -2.241727987639596], [53.48655199708724, -2.2418299876396652], [53.486616997087296, -2.241678987639539], [53.486642997087316, -2.241617987639486], [53.48666099708733, -2.2416289876394857], [53.486654997087335, -2.241653987639505], [53.486628997087315, -2.2417149876395555], [53.48681399708749, -2.241885987639587], [53.486904997087564, -2.2419659876396], [53.487087733599154, -2.242169179231321]],
+                {"bubblingMouseEvents": true, "color": "#000", "dashArray": "2,8", "dashOffset": null, "fill": false, "fillColor": "#000", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 9}
+            ).addTo(feature_group_5a5ba9d4f05410e69d96776e52c3d9e8);
+        
+    
+            poly_line_49b85899910dc9ca318315091e4088c2.bindTooltip(
+                `<div>
+                     熱點: 暴力與性犯罪×2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_5a5ba9d4f05410e69d96776e52c3d9e8.addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var feature_group_105862c88b518ed905747b06d6731290 = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_fd24758320de1b7bf0d6294b4df9f25a = L.polyline(
+                [[53.477411, -2.230792], [53.477416, -2.230789], [53.477571, -2.230692], [53.47765, -2.23092], [53.477681, -2.231007], [53.477766, -2.231252], [53.477813, -2.231401], [53.477814, -2.231404], [53.477866, -2.231557], [53.477897, -2.231651], [53.477939, -2.231718], [53.477978, -2.231809], [53.478014, -2.231923], [53.478019, -2.231941], [53.478031, -2.231977], [53.478039, -2.232016], [53.478055, -2.232095], [53.478074, -2.232183], [53.478172, -2.232651], [53.478246, -2.233052], [53.47825, -2.233073], [53.478273, -2.233194], [53.478441, -2.233313], [53.478428, -2.233367], [53.478352, -2.233685], [53.478345, -2.233706], [53.478329, -2.233785], [53.478315, -2.233859], [53.478317, -2.233866], [53.478324, -2.233891], [53.47833, -2.233906], [53.478346, -2.233935], [53.478355, -2.233996], [53.478377, -2.234112], [53.478478, -2.234181], [53.47852, -2.234197], [53.478601, -2.234257], [53.47861, -2.234269], [53.479027, -2.234849], [53.479494, -2.235395], [53.479542, -2.235457], [53.479752, -2.235734], [53.479862, -2.235941], [53.479896, -2.236065], [53.479906, -2.236138], [53.479903, -2.236192], [53.47989, -2.236217], [53.479856, -2.236269], [53.479661, -2.236551], [53.479673, -2.236577], [53.47978, -2.236699], [53.479826, -2.236736], [53.479903, -2.236791], [53.480406, -2.237761], [53.480428, -2.237801], [53.480861, -2.238632], [53.480845, -2.238769], [53.480838, -2.238885], [53.480851, -2.23892], [53.480871, -2.238974], [53.480894, -2.239034], [53.480919, -2.239083], [53.480936, -2.239128], [53.480973, -2.239202], [53.481077, -2.239425], [53.481073, -2.239568], [53.481302, -2.240285], [53.481335, -2.240256], [53.481351, -2.240313], [53.481356, -2.240326], [53.481512, -2.240165], [53.481593, -2.24009], [53.481601, -2.240083], [53.481613, -2.240073], [53.48204, -2.239704], [53.482111, -2.239667], [53.482113, -2.239671], [53.482134, -2.23966], [53.482182, -2.239644], [53.482228, -2.23964], [53.482916, -2.239332], [53.48313, -2.239249], [53.483158, -2.239264], [53.483199, -2.239287], [53.483619, -2.239052], [53.48409, -2.238781], [53.48412, -2.238768], [53.484126, -2.238796], [53.484149, -2.238784], [53.484207, -2.238763], [53.484262, -2.238756], [53.484453, -2.238711], [53.484539, -2.238721], [53.484687, -2.238815], [53.484686, -2.238823], [53.484694, -2.238824], [53.484767, -2.238849], [53.484841, -2.238899], [53.484881, -2.238793], [53.484906, -2.238817], [53.484963, -2.238891], [53.485136, -2.239071], [53.485437, -2.239386], [53.485466, -2.239384], [53.485604, -2.239532], [53.485603, -2.239554], [53.485608, -2.239565], [53.485616, -2.239606], [53.485621, -2.239627], [53.485625, -2.239651], [53.485675, -2.239622], [53.485762, -2.239722], [53.485836, -2.239867], [53.486057, -2.240714], [53.486129, -2.241012], [53.48614, -2.241027], [53.486186, -2.241093], [53.486215, -2.24108], [53.486227, -2.241074], [53.486266, -2.241056], [53.486274, -2.241052], [53.486279, -2.24105], [53.486302, -2.241066], [53.486402, -2.240998], [53.486411, -2.241029], [53.486426, -2.241086], [53.486435, -2.241127], [53.486446, -2.241157], [53.486581, -2.241216], [53.486755, -2.241302], [53.486728, -2.241345], [53.486699, -2.24139], [53.486652, -2.241466], [53.486626, -2.241508], [53.486586, -2.241577], [53.486559, -2.241624], [53.486552, -2.241636], [53.48656, -2.241663], [53.486558, -2.241728], [53.486552, -2.24183], [53.486617, -2.241679], [53.486643, -2.241618], [53.486661, -2.241629], [53.486655, -2.241654], [53.486629, -2.241715], [53.486814, -2.241886], [53.486905, -2.241966], [53.487173, -2.242264], [53.487189, -2.242282], [53.487213, -2.242308], [53.487271, -2.242372], [53.487291, -2.242328], [53.48742, -2.242406], [53.487471, -2.242456], [53.48764, -2.242287], [53.487947, -2.24262], [53.487979, -2.242615], [53.488152, -2.242593], [53.488357, -2.242555], [53.488429, -2.242643], [53.488433, -2.242857], [53.488295, -2.242718], [53.488176, -2.243013], [53.487855, -2.243946]],
+                {"bubblingMouseEvents": true, "color": "#d62828", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "#d62828", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.85, "smoothFactor": 1.0, "stroke": true, "weight": 6}
+            ).addTo(feature_group_105862c88b518ed905747b06d6731290);
+        
+    
+            poly_line_fd24758320de1b7bf0d6294b4df9f25a.bindTooltip(
+                `<div>
+                     路線 B: 2.01 km, 風險 7.4/km
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_cf5370f5301ba8c779e691a5a96b05df = L.polyline(
+                [[53.48615270203454, -2.2410452164577426], [53.48618599708687, -2.241092987639344], [53.4862149970869, -2.2410799876393237], [53.48622699708691, -2.241073987639313], [53.486265997086925, -2.2410559876392853], [53.48627399708693, -2.241051987639279], [53.486278997086956, -2.241049987639275], [53.486301997086976, -2.241065987639275], [53.48640199708706, -2.2409979876391852], [53.48641099708706, -2.241028987639203], [53.4864259970871, -2.241085987639234], [53.48643499708709, -2.241126987639256], [53.486445997087095, -2.2411569876392705], [53.486580997087266, -2.2412159876392503], [53.48675499708741, -2.2413019876392295], [53.48672799708738, -2.2413449876392706], [53.48669899708736, -2.241389987639312], [53.48665199708731, -2.2414659876393825], [53.48662599708729, -2.241507987639422], [53.48660633230906, -2.241541909406694]],
+                {"bubblingMouseEvents": true, "color": "#000", "dashArray": "2,8", "dashOffset": null, "fill": false, "fillColor": "#000", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 9}
+            ).addTo(feature_group_105862c88b518ed905747b06d6731290);
+        
+    
+            poly_line_cf5370f5301ba8c779e691a5a96b05df.bindTooltip(
+                `<div>
+                     熱點: 暴力與性犯罪×2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_e7f13d2d3a7701332815255b72d6153d = L.polyline(
+                [[53.48660633230906, -2.241541909406694], [53.48658599708726, -2.241576987639484], [53.486558997087236, -2.2416239876395263], [53.48655199708723, -2.241635987639538], [53.486559997087234, -2.241662987639552], [53.48655799708725, -2.241727987639596], [53.48655199708724, -2.2418299876396652], [53.486616997087296, -2.241678987639539], [53.486642997087316, -2.241617987639486], [53.48666099708733, -2.2416289876394857], [53.486654997087335, -2.241653987639505], [53.486628997087315, -2.2417149876395555], [53.48681399708749, -2.241885987639587], [53.486904997087564, -2.2419659876396], [53.48703784342229, -2.242113704257146]],
+                {"bubblingMouseEvents": true, "color": "#000", "dashArray": "2,8", "dashOffset": null, "fill": false, "fillColor": "#000", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 9}
+            ).addTo(feature_group_105862c88b518ed905747b06d6731290);
+        
+    
+            poly_line_e7f13d2d3a7701332815255b72d6153d.bindTooltip(
+                `<div>
+                     熱點: 暴力與性犯罪×2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            var poly_line_10027079094cd82f8a54d3ce204c118e = L.polyline(
+                [[53.48703784342229, -2.242113704257146], [53.487172997087825, -2.2422639876396753], [53.487188997087834, -2.2422819876396787], [53.48721299708784, -2.2423079876396854], [53.487270997087904, -2.242371987639703], [53.487290997087946, -2.2423279876396647], [53.48741999708805, -2.242405987639658], [53.48747099708811, -2.2424559876396675], [53.487639997088266, -2.2422869876394844], [53.48780771102924, -2.242468904642827]],
+                {"bubblingMouseEvents": true, "color": "#000", "dashArray": "2,8", "dashOffset": null, "fill": false, "fillColor": "#000", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.5, "smoothFactor": 1.0, "stroke": true, "weight": 9}
+            ).addTo(feature_group_105862c88b518ed905747b06d6731290);
+        
+    
+            poly_line_10027079094cd82f8a54d3ce204c118e.bindTooltip(
+                `<div>
+                     熱點: 暴力與性犯罪×2
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_105862c88b518ed905747b06d6731290.addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var feature_group_39c58c8b362de79edb027cea51dcf3bd = L.featureGroup(
+                {
+}
+            );
+        
+    
+            var poly_line_0a7bc5579c7ff36e527430ca45bd1879 = L.polyline(
+                [[53.477411, -2.230792], [53.477416, -2.230789], [53.477571, -2.230692], [53.47765, -2.23092], [53.477681, -2.231007], [53.477766, -2.231252], [53.477813, -2.231401], [53.477814, -2.231404], [53.477866, -2.231557], [53.477897, -2.231651], [53.477939, -2.231718], [53.477978, -2.231809], [53.478014, -2.231923], [53.478019, -2.231941], [53.478031, -2.231977], [53.478039, -2.232016], [53.478055, -2.232095], [53.478074, -2.232183], [53.478172, -2.232651], [53.478246, -2.233052], [53.47825, -2.233073], [53.478273, -2.233194], [53.478441, -2.233313], [53.478428, -2.233367], [53.478352, -2.233685], [53.478345, -2.233706], [53.478329, -2.233785], [53.478315, -2.233859], [53.478317, -2.233866], [53.478324, -2.233891], [53.47833, -2.233906], [53.478346, -2.233935], [53.478355, -2.233996], [53.478377, -2.234112], [53.478478, -2.234181], [53.47852, -2.234197], [53.478601, -2.234257], [53.47861, -2.234269], [53.479027, -2.234849], [53.479494, -2.235395], [53.479542, -2.235457], [53.479752, -2.235734], [53.479862, -2.235941], [53.479896, -2.236065], [53.479906, -2.236138], [53.479903, -2.236192], [53.47989, -2.236217], [53.479856, -2.236269], [53.479661, -2.236551], [53.479673, -2.236577], [53.47978, -2.236699], [53.479826, -2.236736], [53.479903, -2.236791], [53.480406, -2.237761], [53.480428, -2.237801], [53.480861, -2.238632], [53.480845, -2.238769], [53.480838, -2.238885], [53.480851, -2.23892], [53.480871, -2.238974], [53.480894, -2.239034], [53.480919, -2.239083], [53.480936, -2.239128], [53.480735, -2.239411], [53.480482, -2.239815], [53.48047, -2.239833], [53.480628, -2.240153], [53.48064, -2.240182], [53.480662, -2.240237], [53.480781, -2.240646], [53.480791, -2.240654], [53.480799, -2.240661], [53.4808, -2.240672], [53.480807, -2.240697], [53.480829, -2.240772], [53.480835, -2.240767], [53.480848, -2.240825], [53.480943, -2.24115], [53.481098, -2.241617], [53.481101, -2.241628], [53.481103, -2.241701], [53.481104, -2.241743], [53.481122, -2.241791], [53.480983, -2.241913], [53.480856, -2.242013], [53.480843, -2.242034], [53.480877, -2.24242], [53.48091, -2.242451], [53.480923, -2.242466], [53.481432, -2.242193], [53.480923, -2.242466], [53.48091, -2.242451], [53.480877, -2.24242], [53.480879, -2.242446], [53.480886, -2.242522], [53.48089, -2.24256], [53.480893, -2.242573], [53.481147, -2.242442], [53.481179, -2.242418], [53.481194, -2.242407], [53.481305, -2.24234], [53.481341, -2.242318], [53.481362, -2.242309], [53.481358, -2.242287], [53.481615, -2.242132], [53.481633, -2.242122], [53.481918, -2.241954], [53.481932, -2.241943], [53.481946, -2.242001], [53.481997, -2.241974], [53.482094, -2.241923], [53.482433, -2.241732], [53.482493, -2.241698], [53.482517, -2.241703], [53.482578, -2.242016], [53.482623, -2.242241], [53.482662, -2.242431], [53.482705, -2.242631], [53.482718, -2.242688], [53.482792, -2.242647], [53.482805, -2.242714], [53.482815, -2.242766], [53.482965, -2.243506], [53.482978, -2.243567], [53.482985, -2.243598], [53.482999, -2.243662], [53.483005, -2.243687], [53.483011, -2.243718], [53.483045, -2.243693], [53.483538, -2.243316], [53.483606, -2.243265], [53.483971, -2.242998], [53.483983, -2.242989], [53.484046, -2.242944], [53.484767, -2.242422], [53.484937, -2.242296], [53.485067, -2.242179], [53.485097, -2.242147], [53.485129, -2.242109], [53.485178, -2.242063], [53.485183, -2.242081], [53.485185, -2.242087], [53.4852, -2.24216], [53.485209, -2.2422], [53.485241, -2.242187], [53.485295, -2.242049], [53.485738, -2.241687], [53.485848, -2.241756], [53.485862, -2.241767], [53.4859, -2.241796], [53.486176, -2.24201], [53.486341, -2.242063], [53.486437, -2.242106], [53.486609, -2.242254], [53.486663, -2.242307], [53.486848, -2.242491], [53.486867, -2.242442], [53.48689, -2.242377], [53.487042, -2.242557], [53.487049, -2.242542], [53.487066, -2.242505], [53.487135, -2.242342], [53.487173, -2.242264], [53.487189, -2.242282], [53.487213, -2.242308], [53.487271, -2.242372], [53.487291, -2.242328], [53.48742, -2.242406], [53.487471, -2.242456], [53.48764, -2.242287], [53.487947, -2.24262], [53.487979, -2.242615], [53.488152, -2.242593], [53.488357, -2.242555], [53.488429, -2.242643], [53.488433, -2.242857], [53.488295, -2.242718], [53.488176, -2.243013], [53.487855, -2.243946]],
+                {"bubblingMouseEvents": true, "color": "#2e9e4f", "dashArray": null, "dashOffset": null, "fill": false, "fillColor": "#2e9e4f", "fillOpacity": 0.2, "fillRule": "evenodd", "lineCap": "round", "lineJoin": "round", "noClip": false, "opacity": 0.85, "smoothFactor": 1.0, "stroke": true, "weight": 6}
+            ).addTo(feature_group_39c58c8b362de79edb027cea51dcf3bd);
+        
+    
+            poly_line_0a7bc5579c7ff36e527430ca45bd1879.bindTooltip(
+                `<div>
+                     路線 C: 2.36 km, 風險 4.9/km
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_39c58c8b362de79edb027cea51dcf3bd.addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var marker_8279775d727e7c72030fe3ee1d7f9f12 = L.marker(
+                [53.4774198, -2.2308334],
+                {
+}
+            ).addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var icon_ca71e0532137d746a96c507504d48024 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "blue",
+  "iconColor": "white",
+  "icon": "play",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_8279775d727e7c72030fe3ee1d7f9f12.bindTooltip(
+                `<div>
+                     起點
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                {
+                    const element = marker_8279775d727e7c72030fe3ee1d7f9f12.getElement();
+                    if (element) {
+                        element.style.width = "";
+                        element.style.height = "";
+                        element.style.marginLeft = "";
+                        element.style.marginTop = "";
+                    }
+                }
+                marker_8279775d727e7c72030fe3ee1d7f9f12.setIcon(icon_ca71e0532137d746a96c507504d48024);
+            
+    
+            var marker_09a014f46a5a669e4f7eecfa84f721b7 = L.marker(
+                [53.4880867, -2.2441724],
+                {
+}
+            ).addTo(map_228fbcbaba0f56064d7c9b014e188736);
+        
+    
+            var icon_fe38529f84a634a9c09723958380be01 = L.AwesomeMarkers.icon(
+                {
+  "markerColor": "red",
+  "iconColor": "white",
+  "icon": "flag",
+  "prefix": "glyphicon",
+  "extraClasses": "fa-rotate-0",
+}
+            );
+        
+    
+            marker_09a014f46a5a669e4f7eecfa84f721b7.bindTooltip(
+                `<div>
+                     終點
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+                {
+                    const element = marker_09a014f46a5a669e4f7eecfa84f721b7.getElement();
+                    if (element) {
+                        element.style.width = "";
+                        element.style.height = "";
+                        element.style.marginLeft = "";
+                        element.style.marginTop = "";
+                    }
+                }
+                marker_09a014f46a5a669e4f7eecfa84f721b7.setIcon(icon_fe38529f84a634a9c09723958380be01);
+            
+    
+            var layer_control_74433fc4731841fd95368ed27937617f_layers = {
+                base_layers : {
+                    "openstreetmap" : tile_layer_038aa493a4e97f4a43d0d1aa17adf6ba,
+                },
+                overlays :  {
+                    "\u72af\u7f6a\u9ede (\u8b66\u65b9\u8cc7\u6599)" : feature_group_31a4b47e7cb398e1ba936fbdaf287330,
+                    "\u8def\u7dda A" : feature_group_5a5ba9d4f05410e69d96776e52c3d9e8,
+                    "\u8def\u7dda B" : feature_group_105862c88b518ed905747b06d6731290,
+                    "\u8def\u7dda C" : feature_group_39c58c8b362de79edb027cea51dcf3bd,
+                },
+            };
+            let layer_control_74433fc4731841fd95368ed27937617f = L.control.layers(
+                layer_control_74433fc4731841fd95368ed27937617f_layers.base_layers,
+                layer_control_74433fc4731841fd95368ed27937617f_layers.overlays,
+                {
+  "position": "topright",
+  "collapsed": true,
+  "autoZIndex": true,
+}
+            ).addTo(map_228fbcbaba0f56064d7c9b014e188736);
+
+        
+</script>
+</html>

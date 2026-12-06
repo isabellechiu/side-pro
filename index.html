@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>side pro 原型展示</title>
+  <style>
+    :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#f4f6f8; --card:#fff; --blue:#2563eb; --green:#059669; --amber:#d97706; --violet:#7c3aed; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#0ea5e9 100%); color:#fff; padding:48px 20px 40px; }
+    header .wrap, main, footer { max-width:980px; margin:0 auto; }
+    h1 { margin:0 0 8px; font-size:28px; letter-spacing:.02em; }
+    header p { margin:0; opacity:.92; max-width:640px; }
+    main { padding:28px 20px 48px; }
+    h2 { font-size:18px; margin:28px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+    a.card, .card { display:block; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; text-decoration:none; color:inherit; box-shadow:0 1px 2px #0001; transition:transform .12s, box-shadow .12s; }
+    a.card:hover { transform:translateY(-2px); box-shadow:0 6px 18px #0002; border-color:#bfdbfe; }
+    .card.soon { opacity:.7; background:#f9fafb; }
+    .tag { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; padding:2px 8px; border-radius:999px; color:#fff; margin-bottom:8px; }
+    .tag.uk { background:var(--blue); } .tag.iot { background:var(--green); } .tag.tw { background:var(--amber); } .tag.demo { background:#6b7280; }
+    .card h3 { margin:0 0 4px; font-size:17px; }
+    .card p { margin:0; color:var(--muted); font-size:13.5px; }
+    .note { font-size:13px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:8px; }
+    footer { padding:0 20px 40px; color:var(--muted); font-size:12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>side pro 原型展示</h1>
+      <p>英國出門路線安全、居家智慧裝置資安健檢等副業原型。以下頁面可直接在瀏覽器開啟，無需下載。</p>
+    </div>
+  </header>
+  <main>
+    <h2>🇬🇧 英國出門安全路線</h2>
+    <div class="grid">
+      <a class="card" href="/uk-safe-route/simulator.html">
+        <span class="tag uk">模擬器</span>
+        <h3>出門安全模擬器</h3>
+        <p>選曼徹斯特或倫敦路線、出發時段與步行速度，按播放沿路走。進入熱點會跳出警告；可模擬延誤、偏離路線與通知家人（純模擬，不會真的傳送訊息）。含治安預報與自保工具建議。</p>
+      </a>
+      <a class="card" href="/uk-safe-route/maps/manchester-arena.html">
+        <span class="tag uk">地圖</span>
+        <h3>曼徹斯特：Piccadilly → Arena</h3>
+        <p>三條步行路線的風險比較地圖。請注意：大曼徹斯特警察局公開資料覆蓋不足，此圖數字與排名僅供介面示範，不代表真實治安。</p>
+      </a>
+      <a class="card" href="/uk-safe-route/maps/manchester-deansgate.html">
+        <span class="tag uk">地圖</span>
+        <h3>曼徹斯特：Piccadilly → Deansgate</h3>
+        <p>Piccadilly 車站走到 Deansgate 車站的路線比較。同樣受警方資料覆蓋不足限制，請勿當作真實評級。</p>
+      </a>
+      <a class="card" href="/uk-safe-route/maps/london-waterloo-covent.html">
+        <span class="tag uk">地圖</span>
+        <h3>倫敦：Waterloo → Covent Garden</h3>
+        <p>大都會警察局資料完整，可作為較有意義的示範。最短路不一定風險最低；繞路版本犯罪密度較低。</p>
+      </a>
+    </div>
+    <p class="note">資料來源：data.police.uk 街頭犯罪紀錄（每月、位置已匿名化，約有兩個月延遲）與 OpenStreetMap 步行路徑。治安預報是規則式估計，不是預測保證。</p>
+
+    <h2>🏠 居家智慧裝置資安</h2>
+    <div class="grid">
+      <a class="card" href="/home-iot-check/reports/demo-report.html">
+        <span class="tag iot">健檢報告</span>
+        <span class="tag demo">範例資料</span>
+        <h3>智慧家電資安健檢報告</h3>
+        <p>以模擬的家用裝置清單產生的示範報告，用來展示報告格式與建議，不是對你家實際掃描的結果。</p>
+      </a>
+    </div>
+
+    <h2>🇹🇼 台灣相關</h2>
+    <div class="grid">
+      <a class="card" href="/tw-odor-route/simulator.html">
+        <span class="tag tw">模擬器</span>
+        <h3>台灣路線臭度預報模擬器</h3>
+        <p>用垃圾車清運點、公廁、夜市／市場、廟宇、水溝與空氣品質等開放資料，估算走路路線的「臭度」。可選台北車站到西門町或華西街夜市，以及台中車站到一中街；按播放沿路走，並比較不同出發時段。這是娛樂性啟發式模型，不是氣味量測。</p>
+      </a>
+    </div>
+    <p class="note">只用「地點、環境、時間、天氣」估氣味，不會依種族、國籍或外貌標記任何人。台中沒有垃圾車與捷運開放資料，模擬器不會虛構這兩類來源。</p>
+  </main>
+  <footer>
+    <p>原型僅供概念展示與個人使用，不構成安全、法律或旅行建議。英國自保工具建議只列合法可攜帶的物品；胡椒噴霧、電擊槍、刀具等在英國攜帶違法。</p>
+  </footer>
+</body>
+</html>

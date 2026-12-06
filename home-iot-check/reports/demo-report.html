@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>居家智慧裝置安全健檢報告（模擬範例）</title>
+  <style>
+    :root {
+      --ink: #1C1917;
+      --muted: #57534E;
+      --line: #E7E0D6;
+      --paper: #F7F3EC;
+      --card: #FFFcf7;
+      --teal: #0F5C5C;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC",
+                   "Microsoft JhengHei", "Heiti TC", sans-serif;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 28px 22px 64px; }
+    header.hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    .brand .eyebrow {
+      color: var(--teal);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+      text-transform: none;
+      margin: 0 0 6px;
+    }
+    h1 { font-size: 28px; line-height: 1.25; margin: 0 0 10px; }
+    .meta-line { color: var(--muted); font-size: 14px; margin: 0; }
+    .score-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      min-width: 210px;
+      padding: 16px 20px 18px;
+      text-align: center;
+      box-shadow: 0 1px 0 rgba(28,25,23,0.04);
+    }
+    .score-card .label { margin: 0; color: var(--muted); font-size: 13px; }
+    .score-card .num {
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1;
+      margin: 4px 0 0;
+      color: #B42318;
+    }
+    .score-card .denom { font-size: 16px; color: var(--muted); font-weight: 500; }
+    .score-card .grade {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #B42318;
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .example-banner {
+      background: #FFFAEB;
+      border: 1px solid #FEC84B;
+      color: #93370D;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin: 8px 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .example-banner strong { font-size: 14px; }
+    .summary { margin: 0 0 18px; font-size: 16px; }
+    .card, .device {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 20px 16px;
+      margin: 0 0 16px;
+    }
+    h2 { font-size: 18px; margin: 0 0 10px; }
+    .simulator .sim-scores {
+      display: flex;
+      align-items: end;
+      gap: 28px;
+      margin: 4px 0 12px;
+    }
+    .sim-label { margin: 0; color: var(--muted); font-size: 13px; }
+    .sim-num { font-size: 40px; font-weight: 700; margin: 0; line-height: 1; }
+    .sim-arrow { font-size: 28px; color: var(--muted); padding-bottom: 4px; }
+    .device-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .kicker { margin: 0; font-size: 12px; color: var(--teal); font-weight: 700; letter-spacing: 0.06em; }
+    .device h3 { margin: 0; font-size: 20px; }
+    .ip { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .risk-pill {
+      color: white;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 18px;
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+    .meta dt { color: var(--muted); font-weight: 500; display: inline; margin-right: 6px; }
+    .meta dd { display: inline; margin: 0; }
+    .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    .finding {
+      border-left: 4px solid;
+      border-radius: 12px;
+      padding: 10px 12px 8px;
+      margin: 8px 0;
+    }
+    .finding-head { display: flex; gap: 8px; align-items: flex-start; }
+    .finding h4 { margin: 0 0 4px; font-size: 15px; }
+    .finding p { margin: 4px 0; font-size: 14px; }
+    .badge {
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+    .ev, .ok { color: var(--muted); font-size: 13px; }
+    footer.limits { color: var(--muted); font-size: 13px; }
+    footer.limits ul, .card ul { padding-left: 18px; margin: 0; }
+    footer.limits li, .card li { margin: 0 0 4px; }
+    .foot { margin-top: 8px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 700px) {
+      header.hero { flex-direction: column; }
+      .meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand">
+        <p class="eyebrow">SIDE PRO · 居家資安健檢</p>
+        <h1>居家智慧裝置安全健檢報告（模擬範例）</h1>
+        <p class="meta-line">掃描時間：2026-12-06 16:30（台北時間）</p>
+        <p class="meta-line">檢查範圍：192.168.1.0/24　閘道 192.168.1.1</p>
+        <p class="meta-line">掃描主機：demo-simulator</p>
+      </div>
+      <div class="score-card">
+        <p class="label">居家安全分數</p>
+        <p class="num">41<span class="denom"> / 100</span></p>
+        <span class="grade">風險偏高</span>
+      </div>
+    </header>
+    
+        <div class="example-banner" role="note">
+          <strong>範例資料（模擬器）</strong>
+          <span>此為模擬範例資料，不是真實住家或本機掃描結果，僅供展示報告與修復模擬。</span>
+        </div>
+    <p class="summary">這次共檢查 6 個位址，發現高風險 3 項、中風險 12 項、低風險 3 項。綜合分數為 41 分（風險偏高）。分數只反映這次掃到的常見設定問題，不是完整滲透測試。</p>
+    
+        <section class="card simulator">
+          <h2>修復模擬</h2>
+          <div class="sim-scores">
+            <div>
+              <p class="sim-label">目前分數</p>
+              <p class="sim-num" style="color:#B42318">41</p>
+            </div>
+            <div class="sim-arrow">→</div>
+            <div>
+              <p class="sim-label">修好後預估</p>
+              <p class="sim-num" style="color:#027A48">70</p>
+            </div>
+          </div>
+          <p>若完成以下調整，以相同規則重新計分，預估分數會從 41 分提升到 70 分（尚可）：關閉 UPnP 自動埠轉發、關閉純 HTTP 管理埠、關閉 Telnet、為攝影機 RTSP 加上帳密、啟用並強制 HTTPS、關閉 MQTT 匿名登入並改走加密。預設帳密提醒與公開弱點提示仍會保留，因為還需要你實際改密碼並核對韌體。</p>
+        </section>
+        
+    
+    <section class="device" id="dev-1">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 1</p>
+          <h3>RT-AX86U</h3>
+          <p class="ip">192.168.1.1 · 路由器／閘道</p>
+        </div>
+        <span class="risk-pill" style="background:#B54708">風險中</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>路由器／閘道</dd></div><div><dt>IP</dt><dd>192.168.1.1</dd></div><div><dt>廠商</dt><dd>ASUSTek COMPUTER INC.</dd></div><div><dt>MAC</dt><dd>04:d4:c4:1a:2b:3c</dd></div><div><dt>標記</dt><dd>預設閘道</dd></div><div><dt>連接埠</dt><dd>80/tcp http、443/tcp https、53/tcp dns</dd></div></div>
+      <p class='note'>示範：家用 Wi‑Fi 路由器，同時開了 HTTP／HTTPS，且 UPnP 預設開啟。</p>
+      
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>此裝置會回應 UPnP／SSDP 探索</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>UPnP 讓裝置自動開通訊埠，方便遠端連線，但也可能在你不知情時把內部服務暴露到網際網路，是家用路由器與攝影機常見的風險來源。</p>
+      <p><strong>建議作法：</strong>在路由器關閉 UPnP（有的型號寫成「自動埠轉發」或 IGD）。需要遠端連線時，改用官方雲端或你自己設定的 VPN，不要依賴自動轉發。</p>
+      <p class='ev'>依據：SSDP M-SEARCH 收到回應</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#027A48;background:#ECFDF3">
+      <div class="finding-head">
+        <span class="badge" style="background:#027A48">低風險</span>
+        <h4>HTTPS 已開啟，但 HTTP 管理埠仍然開放</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>雖然已有加密連線，舊的 HTTP 入口若未自動轉到 HTTPS，仍可能被用來送出明文密碼。</p>
+      <p><strong>建議作法：</strong>在後台開啟「自動改走 HTTPS」或關閉 80／8080 等純 HTTP 埠，只保留 443 或官方指定的安全埠。</p>
+      <p class='ev'>依據：HTTP [80] 與 HTTPS [443] 同時開放</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>此廠商（ASUS）的裝置，出廠常見預設帳密</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>許多家用路由器、攝影機與插座出廠帳號是 admin，密碼是 admin、1234 或印在貼紙上的預設值。這份報告只做提醒，沒有嘗試登入。</p>
+      <p><strong>建議作法：</strong>請立刻登入後台，把預設帳號密碼改成高強度且不重複的密碼；能關閉的遠端管理就關掉。不要把後台帳密設成生日、門牌或 Wi‑Fi 密碼。</p>
+      <p class='ev'>依據：依 MAC／廠商資料比對，未嘗試登入</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">弱點提示</span>
+        <h4>【弱點提示】ASUS 路由器請確認已關閉舊版 AiCloud／易受影響服務並更新韌體</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>ASUS 家用路由器曾有多則與遠端管理、AiCloud 或設定匯出相關的安全公告。請在管理介面檢查韌體版本、關閉不使用的遠端管理與 UPnP 外網對應，並改用強密碼。此條目為廠商提示。 僅依廠商或型號關鍵字比對公開資料，未經韌體版本確認，請視為提示而非已確認漏洞。</p>
+      <p><strong>建議作法：</strong>到原廠支援網站核對自己的型號與韌體版本；若在受影響清單中，請更新韌體或依官方建議關閉相關服務。無法更新的舊設備，請考慮汰換或與主要網路隔離。</p>
+      <p class='ev'>依據：來源：本地提示表；參考：https://www.asus.com/support/faq/</p>
+    </article>
+    
+    </section>
+    
+
+    <section class="device" id="dev-2">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 2</p>
+          <h3>DS-2CD2143</h3>
+          <p class="ip">192.168.1.12 · 網路攝影機</p>
+        </div>
+        <span class="risk-pill" style="background:#B42318">風險高</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>網路攝影機</dd></div><div><dt>IP</dt><dd>192.168.1.12</dd></div><div><dt>廠商</dt><dd>Hikvision Digital Technology Co.,Ltd.</dd></div><div><dt>MAC</dt><dd>44:19:b6:aa:bb:01</dd></div><div><dt>連接埠</dt><dd>23/tcp telnet、80/tcp http、554/tcp rtsp、8000/tcp http-alt</dd></div></div>
+      <p class='note'>示範：常見的高風險組合——Telnet、未加密後台、RTSP 未設帳密。</p>
+      
+    <article class="finding" style="border-left-color:#B42318;background:#FEF3F2">
+      <div class="finding-head">
+        <span class="badge" style="background:#B42318">高風險</span>
+        <h4>開啟了 Telnet（23 埠）</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>Telnet 會以明文傳送帳號與密碼，同一個網路上的人有機會偷看到登入資訊，也常被惡意程式拿來攻擊舊攝影機與路由器。</p>
+      <p><strong>建議作法：</strong>在裝置設定中關閉 Telnet，改用 SSH 或官方 App／網頁（HTTPS）。若找不到關閉選項，請更新韌體；仍無法關閉就考慮更換裝置。</p>
+      <p class='ev'>依據：TCP 23 開放</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B42318;background:#FEF3F2">
+      <div class="finding-head">
+        <span class="badge" style="background:#B42318">高風險</span>
+        <h4>網路攝影機的即時影像（RTSP）可能不需帳密就能觀看</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>RTSP 是攝影機常見的即時串流服務。若不必登入就能取得影像描述或畫面，家中影像可能被同一個網路的其他人看到。</p>
+      <p><strong>建議作法：</strong>在攝影機設定中為 RTSP 加上帳號密碼，關閉「匿名觀看」，並避免把 554 埠對網際網路開放（檢查路由器的埠轉發與 UPnP）。</p>
+      <p class='ev'>依據：RTSP DESCRIBE 回傳 200，未要求驗證</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>管理介面走 HTTP，沒有看到 HTTPS</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>沒有加密的網頁後台會讓帳號、密碼在區網裡以明文傳送。智慧插座、攝影機與部分路由器出廠常只開 HTTP。</p>
+      <p><strong>建議作法：</strong>在設定中啟用 HTTPS（或「強制安全連線」），之後用 https:// 開頭的網址進入後台，並關閉純 HTTP。若裝置不支援 HTTPS，請避免在它上面存敏感資料，並考慮更換較新的機型。</p>
+      <p class='ev'>依據：開放的 HTTP 埠：80, 8000</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>此廠商（Hikvision）的裝置，出廠常見預設帳密</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>許多家用路由器、攝影機與插座出廠帳號是 admin，密碼是 admin、1234 或印在貼紙上的預設值。這份報告只做提醒，沒有嘗試登入。</p>
+      <p><strong>建議作法：</strong>請立刻登入後台，把預設帳號密碼改成高強度且不重複的密碼；能關閉的遠端管理就關掉。不要把後台帳密設成生日、門牌或 Wi‑Fi 密碼。</p>
+      <p class='ev'>依據：依 MAC／廠商資料比對，未嘗試登入</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">弱點提示</span>
+        <h4>【弱點提示】海康威視部分機型曾有未驗證指令注入（CVE-2021-36260）</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>部分海康威視攝影機／NVR 的網頁服務曾存在未驗證指令注入，攻擊者可能在未登入的情況下執行系統指令。若裝置已長時間未更新韌體，請優先檢查官方公告並升級。 僅依廠商或型號關鍵字比對公開資料，未經韌體版本確認，請視為提示而非已確認漏洞。</p>
+      <p><strong>建議作法：</strong>到原廠支援網站核對自己的型號與韌體版本；若在受影響清單中，請更新韌體或依官方建議關閉相關服務。無法更新的舊設備，請考慮汰換或與主要網路隔離。</p>
+      <p class='ev'>依據：來源：本地提示表；參考：https://nvd.nist.gov/vuln/detail/CVE-2021-36260</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">弱點提示</span>
+        <h4>【弱點提示】海康威視部分機型曾有驗證不當問題（CVE-2017-7921）</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>舊款海康威視裝置曾被揭露可繞過驗證。請確認韌體已更新，並關閉不必要的網際網路遠端存取。 僅依廠商或型號關鍵字比對公開資料，未經韌體版本確認，請視為提示而非已確認漏洞。</p>
+      <p><strong>建議作法：</strong>到原廠支援網站核對自己的型號與韌體版本；若在受影響清單中，請更新韌體或依官方建議關閉相關服務。無法更新的舊設備，請考慮汰換或與主要網路隔離。</p>
+      <p class='ev'>依據：來源：本地提示表；參考：https://nvd.nist.gov/vuln/detail/CVE-2017-7921</p>
+    </article>
+    
+    </section>
+    
+
+    <section class="device" id="dev-3">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 3</p>
+          <h3>Tapo P110</h3>
+          <p class="ip">192.168.1.28 · 智慧插座／物聯網裝置</p>
+        </div>
+        <span class="risk-pill" style="background:#B54708">風險中</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>智慧插座／物聯網裝置</dd></div><div><dt>IP</dt><dd>192.168.1.28</dd></div><div><dt>廠商</dt><dd>TP-Link Technologies Co.,Ltd.</dd></div><div><dt>主機名稱</dt><dd>Tapo_P110</dd></div><div><dt>MAC</dt><dd>60:32:b1:11:22:33</dd></div><div><dt>連接埠</dt><dd>80/tcp http</dd></div></div>
+      <p class='note'>示範：智慧插座只開了 HTTP 管理／探索介面。</p>
+      
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>管理介面走 HTTP，沒有看到 HTTPS</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>沒有加密的網頁後台會讓帳號、密碼在區網裡以明文傳送。智慧插座、攝影機與部分路由器出廠常只開 HTTP。</p>
+      <p><strong>建議作法：</strong>在設定中啟用 HTTPS（或「強制安全連線」），之後用 https:// 開頭的網址進入後台，並關閉純 HTTP。若裝置不支援 HTTPS，請避免在它上面存敏感資料，並考慮更換較新的機型。</p>
+      <p class='ev'>依據：開放的 HTTP 埠：80</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>此廠商（Tp-link）的裝置，出廠常見預設帳密</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>許多家用路由器、攝影機與插座出廠帳號是 admin，密碼是 admin、1234 或印在貼紙上的預設值。這份報告只做提醒，沒有嘗試登入。</p>
+      <p><strong>建議作法：</strong>請立刻登入後台，把預設帳號密碼改成高強度且不重複的密碼；能關閉的遠端管理就關掉。不要把後台帳密設成生日、門牌或 Wi‑Fi 密碼。</p>
+      <p class='ev'>依據：依 MAC／廠商資料比對，未嘗試登入</p>
+    </article>
+    
+    </section>
+    
+
+    <section class="device" id="dev-4">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 4</p>
+          <h3>Yale Linus / Wi‑Fi Bridge</h3>
+          <p class="ip">192.168.1.40 · 智慧門鎖</p>
+        </div>
+        <span class="risk-pill" style="background:#B42318">風險高</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>智慧門鎖</dd></div><div><dt>IP</dt><dd>192.168.1.40</dd></div><div><dt>廠商</dt><dd>Yale Security Inc</dd></div><div><dt>主機名稱</dt><dd>Yale-Bridge</dd></div><div><dt>MAC</dt><dd>00:1e:a0:77:88:99</dd></div><div><dt>連接埠</dt><dd>80/tcp http、1883/tcp mqtt</dd></div></div>
+      <p class='note'>示範：門鎖本體多半走藍牙，但 Wi‑Fi 橋接器若開了匿名 MQTT，風險會立刻升高。</p>
+      
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>管理介面走 HTTP，沒有看到 HTTPS</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>沒有加密的網頁後台會讓帳號、密碼在區網裡以明文傳送。智慧插座、攝影機與部分路由器出廠常只開 HTTP。</p>
+      <p><strong>建議作法：</strong>在設定中啟用 HTTPS（或「強制安全連線」），之後用 https:// 開頭的網址進入後台，並關閉純 HTTP。若裝置不支援 HTTPS，請避免在它上面存敏感資料，並考慮更換較新的機型。</p>
+      <p class='ev'>依據：開放的 HTTP 埠：80</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B42318;background:#FEF3F2">
+      <div class="finding-head">
+        <span class="badge" style="background:#B42318">高風險</span>
+        <h4>MQTT 訊息服務允許匿名連線</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>MQTT 常用來傳送插座、門鎖或感測器的控制指令。若任何人都能匿名連上，同一個網路的裝置可能被開關，門鎖類裝置風險更高。</p>
+      <p><strong>建議作法：</strong>在 MQTT 或智慧家庭中樞關閉匿名登入，改用帳密（更好是 MQTTS／8883 埠）。門鎖與警報相關主題務必加上驗證。</p>
+      <p class='ev'>依據：MQTT CONNECT 匿名被接受</p>
+    </article>
+    
+    </section>
+    
+
+    <section class="device" id="dev-5">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 5</p>
+          <h3>DS920+</h3>
+          <p class="ip">192.168.1.50 · NAS 網路硬碟</p>
+        </div>
+        <span class="risk-pill" style="background:#B54708">風險中</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>NAS 網路硬碟</dd></div><div><dt>IP</dt><dd>192.168.1.50</dd></div><div><dt>廠商</dt><dd>Synology Incorporated</dd></div><div><dt>主機名稱</dt><dd>DS920plus</dd></div><div><dt>MAC</dt><dd>00:11:32:44:55:66</dd></div><div><dt>連接埠</dt><dd>22/tcp ssh、80/tcp http、139/tcp netbios-ssn、443/tcp https、445/tcp smb、5000/tcp http-synology/upnp、5001/tcp https-synology</dd></div></div>
+      <p class='note'>示範：設定相對完整的 NAS，仍建議關閉純 HTTP 並檢查分享權限。</p>
+      
+    <article class="finding" style="border-left-color:#027A48;background:#ECFDF3">
+      <div class="finding-head">
+        <span class="badge" style="background:#027A48">低風險</span>
+        <h4>HTTPS 已開啟，但 HTTP 管理埠仍然開放</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>雖然已有加密連線，舊的 HTTP 入口若未自動轉到 HTTPS，仍可能被用來送出明文密碼。</p>
+      <p><strong>建議作法：</strong>在後台開啟「自動改走 HTTPS」或關閉 80／8080 等純 HTTP 埠，只保留 443 或官方指定的安全埠。</p>
+      <p class='ev'>依據：HTTP [80, 5000] 與 HTTPS [443, 5001] 同時開放</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">中風險</span>
+        <h4>開啟了 SMB 檔案分享（445 埠）</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>SMB 是檔案分享服務。在家用 NAS 上很常見，但若開啟了來賓（guest）權限、密碼很弱，或這個埠被轉發到外網，檔案就可能被讀取或加密勒索。</p>
+      <p><strong>建議作法：</strong>檢查分享資料夾不要允許「來賓」或「所有人可寫」。在路由器確認 445 埠沒有轉發到外網。不需要區網分享時，關閉檔案共用。</p>
+      <p class='ev'>依據：TCP 445 開放</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#027A48;background:#ECFDF3">
+      <div class="finding-head">
+        <span class="badge" style="background:#027A48">低風險</span>
+        <h4>開啟了 SSH（22 埠）</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>SSH 是加密的遠端管理，比 Telnet 安全。風險主要來自密碼太弱，或這個埠被開放到網際網路。</p>
+      <p><strong>建議作法：</strong>使用高強度密碼或改用金鑰登入；關閉密碼登入更佳。確認路由器沒有把 22 埠轉發到外網。不需要遠端管理就關閉 SSH。</p>
+      <p class='ev'>依據：TCP 22 開放</p>
+    </article>
+    
+    <article class="finding" style="border-left-color:#B54708;background:#FFFAEB">
+      <div class="finding-head">
+        <span class="badge" style="background:#B54708">弱點提示</span>
+        <h4>【弱點提示】群暉 DSM 請定期套用官方安全更新</h4>
+      </div>
+      <p><strong>為什麼重要：</strong>群暉定期發布 DSM 安全公告。請在套件中心與控制台開啟自動更新、停用預設的 admin 帳號、強制 HTTPS，並避免把 DSM 管理埠直接對網際網路開放。此條目為維護提醒，不是已確認漏洞。 僅依廠商或型號關鍵字比對公開資料，未經韌體版本確認，請視為提示而非已確認漏洞。</p>
+      <p><strong>建議作法：</strong>到原廠支援網站核對自己的型號與韌體版本；若在受影響清單中，請更新韌體或依官方建議關閉相關服務。無法更新的舊設備，請考慮汰換或與主要網路隔離。</p>
+      <p class='ev'>依據：來源：本地提示表；參考：https://www.synology.com/support/security</p>
+    </article>
+    
+    </section>
+    
+
+    <section class="device" id="dev-6">
+      <header class="device-head">
+        <div>
+          <p class="kicker">裝置 6</p>
+          <h3>iPhone</h3>
+          <p class="ip">192.168.1.83 · 手機或電腦</p>
+        </div>
+        <span class="risk-pill" style="background:#027A48">風險低</span>
+      </header>
+      <div class="meta"><div><dt>類型</dt><dd>手機或電腦</dd></div><div><dt>IP</dt><dd>192.168.1.83</dd></div><div><dt>廠商</dt><dd>本機管理位址（可能是虛擬機、隨機 MAC 或隱私位址）</dd></div><div><dt>MAC</dt><dd>f2:8c:1a:9d:40:10</dd></div><div><dt>連接埠</dt><dd>未發現常見管理／物聯網埠</dd></div></div>
+      <p class='note'>示範：開啟了 MAC 隨機化的手機，沒有開放常見管理埠，風險較低。</p>
+      <p class='ok'>這次沒有掃到明顯的高風險服務，但不代表裝置完全沒有弱點。</p>
+    </section>
+    
+    <section class='card'><h2>掃描說明</h2><ul><li>此為內建「家用網路模擬器」產生的範例住家：一台路由器、一台網路攝影機、一顆智慧插座、一套智慧門鎖橋接器、一台 NAS，以及一支手機。</li><li>風險判斷與真實掃描使用同一套規則，方便你預覽報告長相，以及「若修好常見設定，分數會如何變化」。</li></ul></section>
+    <footer class="limits card">
+      <h2>限制與使用聲明</h2>
+      <ul><li>此份報告使用模擬的範例住家資料，不是對真實住家或此開發環境的掃描結果。</li><li>這份工具只檢查同一區網內常見的開放連接埠與公開服務旗標，不是滲透測試，也不保證找出所有弱點。</li><li>沒有嘗試登入任何裝置，因此無法確認實際密碼強度或是否仍在使用預設帳密。</li><li>公開 CVE 僅依廠商或型號關鍵字提示，通常不知道精確韌體版本，請勿把提示當成「已確認中招」。</li><li>無法檢查僅使用藍牙、Zigbee、Thread 或廠商雲端 App 的裝置（很多門鎖與感應器屬於這一類）。</li><li>請只掃描你自己擁有或已獲得授權的家用網路。掃描他人網路可能違法。</li></ul>
+    </footer>
+    <p class="foot">僅供自己的家用網路健檢 · 不會嘗試登入任何裝置 · 第一版原型</p>
+  </div>
+</body>
+</html>
