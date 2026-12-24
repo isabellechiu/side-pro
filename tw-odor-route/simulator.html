@@ -751,14 +751,18 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
     <p class="note">距離超過約 2.2 km 時，會規劃「步行→捷運→步行」；捷運段在地圖上以虛線表示。地理編碼：OpenStreetMap Nominatim（備援 Photon）。路徑：FOSSGIS OSRM 步行。</p>
    </div>
    <div class="row"><div><label>日期</label><input type="date" id="date"></div><div><label>出發時間 <b id="tlabel"></b></label><input type="range" id="tstart" min="300" max="1410" step="5" value="1140"></div></div>
+   <div id="lunarBadge" class="lunar-badge" style="display:inline-block;margin:4px 0 2px;padding:3px 8px;border-radius:10px;background:#f1f3f5;font-size:12.5px"></div>
+   <div id="jossBanner" style="display:none;margin:4px 0 6px;padding:6px 9px;border-radius:6px;background:#fff4e6;border:1px solid #ffc078;color:#d9480f;font-size:12.5px"></div>
    <div class="chk"><input type="checkbox" id="manual"><label style="margin:0">手動設定天氣：</label><span id="wlabel" class="note"></span></div>
    <div class="row" id="wsl" style="display:none"><div><label>氣溫 <b id="Tl"></b>°C</label><input type="range" id="Ti" min="5" max="38" value="26"></div><div><label>濕度 <b id="Hl"></b>%</label><input type="range" id="Hi" min="30" max="100" value="75"></div></div>
    <div class="chk"><input type="checkbox" id="gOn" checked><label style="margin:0" for="gOn">依各站表定日計算垃圾車</label><span class="note" id="gnote"></span></div>
    <div class="chk"><input type="checkbox" id="mrtOn" checked><label style="margin:0" for="mrtOn">計入「站區悶熱通風指數」（封閉空間擁擠／通風，不是人的氣味）</label></div>
+   <div class="chk"><input type="checkbox" id="jossOn" checked><label style="margin:0" for="jossOn">🔥 計入「燒金紙煙味（農曆）」</label><span class="note" id="windNote"></span></div>
    <div class="chk"><input type="checkbox" id="spiceLayer" checked><label style="margin:0" for="spiceLayer">🍛 地圖顯示「香料料理餐飲（印式／印尼）」</label></div>
    <div class="note">此圖層只標出 OSM 公開資料中的印式／印尼料理店家位置；屬食物與香料料理氣味，非異味，不針對任何族群或個人。</div>
    <div id="routes"></div>
    <div id="spiceBreak" class="note" style="margin-top:6px"></div>
+   <div id="jossBreak" class="note" style="margin-top:6px"></div>
   </div>
   <div class="card"><h3>② 預報與建議</h3><div id="rec" class="rec"></div><ul class="tips" id="tips" style="margin:6px 0 0;padding-left:18px;font-size:12.5px"></ul></div>
   <div class="card"><h3>旅途日誌</h3><div id="log"></div></div>
@@ -818,7 +822,9 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
     cooking_fume:  { label: '炒菜油煙', icon: '🍳', color: '#c26700', w: 16, r: 32,
       note: 'OSM 餐廳／速食／美食街（咖啡廳權重較低）；店名含熱炒／快炒／炸／鹹酥雞／小吃者較高。午餐約 11:00–13:30、晚餐 17:00–20:00 較明顯，夜市點晚上更晚。同類遞減加總，避免餐飲街疊到 100。已歸入「香料料理餐飲（印式／印尼）」的店家不在此重複計算。' },
     spice_cuisine: { label: '香料料理餐飲（印式／印尼）', icon: '🍛', color: '#d6336c', w: 19, r: 28,
-      note: 'OpenStreetMap 公開店家資料（cuisine=indian／indonesian 或店名標示）。屬食物與香料料理氣味，非異味，不針對任何族群或個人。午餐約 11:00–14:00、晚餐 17:00–21:00 較明顯；同類 0.35 遞減。已從炒菜油煙移除，避免重複計算。' }
+      note: 'OpenStreetMap 公開店家資料（cuisine=indian／indonesian 或店名標示）。屬食物與香料料理氣味，非異味，不針對任何族群或個人。午餐約 11:00–14:00、晚餐 17:00–21:00 較明顯；同類 0.35 遞減。已從炒菜油煙移除，避免重複計算。' },
+    joss_paper:    { label: '燒金紙煙味（農曆）', icon: '🔥', color: '#e67700', w: 18, r: 140,
+      note: '依農曆日期估算的燒金紙煙味風險（啟發式，非監測）。初二／十六：11:00–16:00（尖峰 11:30–14:30）店家拜土地公，沿街店面密集處與廟宇較高；初一／十五與中元七月、尾牙、春節、清明：08:00–17:00 以廟宇為主、街道中等。一般日只有廟宇附近極低背景值。下風處權重較高、上風處較低；捷運地下段不計。可用「燒金紙煙味（農曆）」開關關閉。' }
   };
   var LEVELS = [
     { max: 12,  name: '清新',   emoji: '🌿', color: '#2f9e44' },
@@ -1073,7 +1079,108 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
       if (!R) return;
       for (var q = 0; q < pts.length; q++) if (hav(pts[q].lat, pts[q].lng, sources[j].lat, sources[j].lng) < R) { cand.push(j); break; }
     });
-    return { pts: pts, cand: cand, length: cum, minutes: timeMin, legs: legs };
+    var joss = buildJossSources(sources);
+    return { pts: pts, cand: cand, length: cum, minutes: timeMin, legs: legs, joss: joss };
+  }
+  // ───────── 5b. 燒金紙煙味（農曆）─────────
+  // 店面密度代理：OSM 餐飲（炒菜油煙點）、香料料理店、市場、夜市，150 m 內同類點越多代表沿街店面越密。
+  var JOSS_SHOP_TYPES = { cooking_fume: 1, spice_cuisine: 1, market: 1, night_market: 1, seafood: 1, stinky_tofu: 1 };
+  function buildJossSources(sources) {
+    var shops = [], temples = [];
+    for (var i = 0; i < sources.length; i++) {
+      var s = sources[i];
+      if (s.t === 'temple') temples.push({ lat: s.lat, lng: s.lng, name: s.name });
+      else if (JOSS_SHOP_TYPES[s.t]) shops.push({ lat: s.lat, lng: s.lng });
+    }
+    var cell = 0.0015, grid = {};
+    shops.forEach(function (s) { var k = Math.floor(s.lat / cell) + ',' + Math.floor(s.lng / cell); (grid[k] || (grid[k] = [])).push(s); });
+    function nearCount(s) {
+      var i0 = Math.floor(s.lat / cell), j0 = Math.floor(s.lng / cell), n = 0;
+      for (var di = -1; di <= 1; di++) for (var dj = -1; dj <= 1; dj++) {
+        var b = grid[(i0 + di) + ',' + (j0 + dj)]; if (!b) continue;
+        for (var u = 0; u < b.length; u++) if (hav(s.lat, s.lng, b[u].lat, b[u].lng) < 150) n++;
+      }
+      return n;
+    }
+    // 以約 110 m 網格保留店面代理點，避免同一街廓重複堆疊
+    var thin = {}, kept = [];
+    shops.forEach(function (s) {
+      var k = Math.round(s.lat / 0.001) + ',' + Math.round(s.lng / 0.001);
+      if (thin[k]) return;
+      thin[k] = 1; kept.push(s);
+    });
+    kept.forEach(function (s) { s.density = nearCount(s); });
+    function mkGrid(arr) {
+      var g = {};
+      arr.forEach(function (s) { var k = Math.round(s.lat / 0.001) + ',' + Math.round(s.lng / 0.001); (g[k] || (g[k] = [])).push(s); });
+      return g;
+    }
+    return { shops: kept, temples: temples, shopGrid: mkGrid(kept), templeGrid: mkGrid(temples) };
+  }
+  function jossTimeFactor(kind, m) {
+    var h = m / 60;
+    if (kind === 'shop') return ramp(h, 10.5, 11.5, 14.5, 16.5, 0.08) * (h >= 11.5 && h <= 14.5 ? 1 : 1);
+    if (kind === 'festival') return ramp(h, 7.0, 8.0, 17.0, 18.5, 0.1);
+    return 0.5;
+  }
+  function bearing(la1, lo1, la2, lo2) {
+    var p1 = la1 * Math.PI / 180, p2 = la2 * Math.PI / 180, dl = (lo2 - lo1) * Math.PI / 180;
+    var y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  // 風向 windDir＝風的來向（氣象慣例，度）。點位在來源下風處時加權，上風處降低。
+  function windAdjust(srcLat, srcLng, lat, lng, windDir, windSpeed) {
+    if (windDir == null || isNaN(windDir)) return 1;
+    var d = hav(srcLat, srcLng, lat, lng);
+    if (d < 12) return 1;
+    var blowTo = (windDir + 180) % 360;
+    var b = bearing(srcLat, srcLng, lat, lng);
+    var align = Math.cos((b - blowTo) * Math.PI / 180); // 1＝正下風，-1＝正上風
+    var sp = windSpeed == null || isNaN(windSpeed) ? 2 : windSpeed;
+    var k = 0.35 * Math.min(1, sp / 4);
+    return 1 + k * align;
+  }
+  function jossNear(grid, lat, lng, R) {
+    var out = [], n = Math.ceil(R / 100) + 1, i0 = Math.round(lat / 0.001), j0 = Math.round(lng / 0.001);
+    for (var di = -n; di <= n; di++) for (var dj = -n; dj <= n; dj++) {
+      var b = grid[(i0 + di) + ',' + (j0 + dj)]; if (!b) continue;
+      for (var u = 0; u < b.length; u++) { var d = hav(lat, lng, b[u].lat, b[u].lng); if (d < R) out.push({ s: b[u], d: d }); }
+    }
+    return out;
+  }
+  function jossContribs(lat, lng, m, ctx, prep) {
+    if (!ctx.joss || !prep || !prep.joss || !ctx.jossInfo) return [];
+    if (ctx.legKind === 'mrt') return []; // 捷運地下段不計街道煙味
+    var ji = ctx.jossInfo, kind = ji.kind, J = prep.joss, out = [];
+    var tf = jossTimeFactor(kind, m);
+    var ext = (ctx.windSpeed != null && ctx.windSpeed >= 1.5) ? 1.35 : 1.15; // 下風方向影響範圍略大
+    var label = kind === 'shop' ? '燒金紙（初二／十六店家拜土地公）' : (kind === 'festival' ? '燒金紙（' + ji.tags.filter(function (x) { return x.indexOf('初二') !== 0; }).join('、') + '）' : '燒金紙（一般日廟宇背景）');
+    function add(s, d, R, w, role) {
+      var f = windAdjust(s.lat, s.lng, lat, lng, ctx.windDir, ctx.windSpeed);
+      var c = Math.min(90, w * tf * Math.pow(1 - d / R, 1.6) * f);
+      if (c >= 0.3) out.push({ s: { t: 'joss_paper', lat: s.lat, lng: s.lng, name: label + (role === 'temple' ? '・廟宇' : '・沿街店家'), label: label }, c: c, d: d });
+    }
+    if (kind === 'shop') {
+      var Rs = 90 * ext;
+      jossNear(J.shopGrid, lat, lng, Rs).forEach(function (x) {
+        var dens = Math.min(1, (x.s.density || 1) / 14);
+        add(x.s, x.d, Rs, 6 + 16 * dens, 'shop');
+      });
+      var Rt = 110 * ext;
+      jossNear(J.templeGrid, lat, lng, Rt).forEach(function (x) { add(x.s, x.d, Rt, 24, 'temple'); });
+    } else if (kind === 'festival') {
+      var Rt2 = 130 * ext;
+      jossNear(J.templeGrid, lat, lng, Rt2).forEach(function (x) { add(x.s, x.d, Rt2, 26, 'temple'); });
+      var Rc = 70 * ext; // 街道中等加成
+      jossNear(J.shopGrid, lat, lng, Rc).forEach(function (x) {
+        var dens2 = Math.min(1, (x.s.density || 1) / 14);
+        add(x.s, x.d, Rc, 2 + 6 * dens2, 'shop');
+      });
+    } else {
+      var Rt3 = 60;
+      jossNear(J.templeGrid, lat, lng, Rt3).forEach(function (x) { add(x.s, x.d, Rt3, 3, 'temple'); });
+    }
+    return out;
   }
   // startMin 出發；每個取樣點用「走到那裡的時間」評分。可傳 roads、aqiList。
   function scoreRoute(prep, sources, startMin, ctxFn, speed, extra) {
@@ -1082,7 +1189,10 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
     for (var i = 0; i < prep.pts.length; i++) {
       var p = prep.pts[i], m = startMin + (p.tMin != null ? p.tMin : (p.dist / (speed || 1.25) / 60));
       var ctx = ctxFn(m); ctx.legKind = p.kind || 'walk';
-      var cs = sourceContribs(p.lat, p.lng, ((m % 1440) + 1440) % 1440, ctx, sources, prep.cand);
+      var mm = ((m % 1440) + 1440) % 1440;
+      var cs = sourceContribs(p.lat, p.lng, mm, ctx, sources, prep.cand);
+      var jc = jossContribs(p.lat, p.lng, mm, ctx, prep);
+      if (jc.length) cs = cs.concat(jc);
       var sc = pointScore(cs, ambient(ctx.aqi));
       var ex = exhaustAt(p.lat, p.lng, ((m % 1440) + 1440) % 1440, ctx, roads);
       var pm = (p.kind === 'mrt') ? { ug: null, score: 0, site: '捷運段不計道路暴露', level: { name: '—', color: '#888', score: 0 } } : pm25At(p.lat, p.lng, aqiList);
@@ -1097,12 +1207,20 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
       return { mean: mean, peak: peak, peakAt: pk, score: 0.4 * mean + 0.6 * peak };
     }
     var o = stats(scores), e = stats(exhS), pms = stats(pmS);
+    var jossOnly = [], jossMrtMax = 0, jossLabel = '';
+    for (var q = 0; q < perPt.length; q++) {
+      var js = 0;
+      perPt[q].forEach(function (c) { if (c.s.t === 'joss_paper') { js += c.c; if (!jossLabel && c.s.label) jossLabel = c.s.label; } });
+      if (prep.pts[q].kind === 'mrt') jossMrtMax = Math.max(jossMrtMax, js);
+      jossOnly.push(js);
+    }
+    var jst = stats(jossOnly);
     var total = 0; for (var t in byType) total += byType[t];
     var share = Object.keys(byType).map(function (t) { return { t: t, share: total ? byType[t] / total : 0 }; }).sort(function (a, b) { return b.share - a.share; });
     var comb = combinedScore(o.score, e.score, pms.score);
     return { scores: scores, perPt: perPt, mean: o.mean, peak: o.peak, peakAt: o.peakAt, score: o.score,
              exhaust: e, exhS: exhS, perEx: perEx, pm25: pms, pmS: pmS, perPm: perPm,
-             combined: comb, share: share, minutes: prep.minutes != null ? prep.minutes : prep.length / (speed || 1.25) / 60 };
+             combined: comb, share: share, joss: { score: jst.score, mean: jst.mean, peak: jst.peak, mrtMax: jossMrtMax, label: jossLabel }, minutes: prep.minutes != null ? prep.minutes : prep.length / (speed || 1.25) / 60 };
   }
   // 100 公尺一段的分段分數
   function segments(prep, scores, segLen) {
@@ -1128,11 +1246,93 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
     var b = null, bd = 1e9; (aqiList || []).forEach(function (s) { var d = hav(lat, lng, +s.latitude, +s.longitude); if (d < bd) { bd = d; b = s; } });
     return b ? { site: b.sitename, aqi: +b.aqi, pm25: b['pm2.5'], wind: +b.wind_speed || 0, status: b.status, time: b.publishtime, km: bd / 1000 } : null;
   }
-  function lunarDay(date) { // 以瀏覽器 Intl 中國曆換算農曆日；失敗回 null
-    try { var f = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(date);
-      var d = f.filter(function (p) { return p.type === 'day'; })[0]; var m = f.filter(function (p) { return p.type === 'month'; })[0];
-      return { day: parseInt(d.value, 10), month: m.value };
-    } catch (e) { return null; }
+  // ───────── 6b. 國曆 → 農曆（Intl 中國曆；跨瀏覽器備援解析）─────────
+  var LUNAR_MONTH_ZH = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+  var LUNAR_MONTH_ALT = { '正': 1, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '冬': 11, '十二': 12, '臘': 12 };
+  function lunarDayZh(d) {
+    var n = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    if (d <= 10) return '初' + n[d];
+    if (d < 20) return '十' + n[d - 10];
+    if (d === 20) return '二十';
+    if (d < 30) return '廿' + n[d - 20];
+    return '三十';
+  }
+  function taipeiYMD(date) { // 取日期物件的「當地年月日」，即日期選擇器選到的那一天
+    return { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() };
+  }
+  function parseLunarMonth(v) {
+    v = String(v == null ? '' : v).trim();
+    var leap = false, m = null, mm;
+    if ((mm = v.match(/^(\d+)(bis)?$/))) { m = +mm[1]; leap = !!mm[2]; }
+    else {
+      if (v.indexOf('閏') === 0 || v.indexOf('闰') === 0) { leap = true; v = v.slice(1); }
+      v = v.replace(/月$/, '');
+      if (/^\d+$/.test(v)) m = +v; else if (LUNAR_MONTH_ALT[v] != null) m = LUNAR_MONTH_ALT[v];
+    }
+    if (!(m >= 1 && m <= 12)) return null;
+    return { month: m, leap: leap };
+  }
+  function lunarFromString(str) { // 例：「2026丙午年十一月16」「2025年閏六月1」「11/16」「M11 16」
+    var s = String(str || '');
+    var leap = /閏|闰/.test(s);
+    var m = null, d = null, mm;
+    if ((mm = s.match(/M(\d+)(bis)?\s+(\d+)/i))) { m = +mm[1]; leap = leap || !!mm[2]; d = +mm[3]; }
+    else if ((mm = s.match(/(\d{1,2})(bis)?\s*\/\s*(\d{1,2})/))) { m = +mm[1]; leap = leap || !!mm[2]; d = +mm[3]; }
+    else if ((mm = s.match(/(?:閏|闰)?(正|十一|十二|冬|臘|十|[一二三四五六七八九])月\s*(\d{1,2}|[初十廿三][一二三四五六七八九十]?)/))) {
+      m = LUNAR_MONTH_ALT[mm[1]]; d = /^\d+$/.test(mm[2]) ? +mm[2] : null;
+    } else if ((mm = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\s*$/))) { m = +mm[2]; d = +mm[3]; }
+    if (!(m >= 1 && m <= 12) || !(d >= 1 && d <= 30)) return null;
+    return { month: m, day: d, leap: leap };
+  }
+  function lunarDate(date) { // 回傳 {month, day, leap, monthText, dayText, text}；失敗回 null
+    if (!(date instanceof Date) || isNaN(date.getTime())) return null;
+    var ymd = taipeiYMD(date);
+    var noon = new Date(Date.UTC(ymd.y, ymd.m - 1, ymd.d, 4, 0, 0)); // 台北中午
+    var res = null;
+    try {
+      var parts = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).formatToParts(noon);
+      var mp = parts.filter(function (p) { return p.type === 'month'; })[0], dp = parts.filter(function (p) { return p.type === 'day'; })[0];
+      var pm = mp && parseLunarMonth(mp.value), dd = dp && parseInt(dp.value, 10);
+      if (pm && dd >= 1 && dd <= 30) res = { month: pm.month, day: dd, leap: pm.leap };
+    } catch (e) { res = null; }
+    if (!res) {
+      var locales = ['zh-TW-u-ca-chinese', 'zh-Hant-u-ca-chinese', 'en-u-ca-chinese'];
+      for (var i = 0; i < locales.length && !res; i++) {
+        try { res = lunarFromString(new Intl.DateTimeFormat(locales[i], { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(noon)); } catch (e2) { res = null; }
+      }
+    }
+    if (!res) return null;
+    res.monthText = (res.leap ? '閏' : '') + LUNAR_MONTH_ZH[res.month] + '月';
+    res.dayText = lunarDayZh(res.day);
+    res.text = '農曆' + res.monthText + res.dayText;
+    res.solar = ymd;
+    return res;
+  }
+  function lunarDay(date) { // 舊介面：{ day, month }（month 為字串）
+    var l = lunarDate(date);
+    return l ? { day: l.day, month: String(l.month), leap: l.leap } : null;
+  }
+  // ───────── 6c. 燒金紙煙味風險日判斷 ─────────
+  function jossInfo(date) {
+    var l = lunarDate(date);
+    var ymd = taipeiYMD(date);
+    var tags = [], high = false, kind = 'normal';
+    var solarQingming = ymd.m === 4 && (ymd.d === 4 || ymd.d === 5);
+    if (l) {
+      var next = lunarDate(new Date(Date.UTC(ymd.y, ymd.m - 1, ymd.d + 1, 4, 0, 0)));
+      var isEve = !!(next && next.month === 1 && next.day === 1 && !next.leap);
+      if (l.month === 12 && l.day === 16 && !l.leap) { tags.push('尾牙燒金紙高峰'); high = true; kind = 'festival'; }
+      if (isEve) { tags.push('除夕燒金紙'); high = true; kind = 'festival'; }
+      if (l.month === 1 && !l.leap && l.day >= 1 && l.day <= 5) { tags.push('春節初一～初五拜拜'); high = true; kind = 'festival'; }
+      if (l.month === 7 && !l.leap) { tags.push('農曆七月中元普渡期間'); high = true; kind = 'festival'; }
+      if (l.day === 2 || l.day === 16) { tags.push('初二／十六拜土地公日（店家燒金紙高風險）'); high = true; if (kind === 'normal') kind = 'shop'; }
+      if (l.day === 1 || l.day === 15) { tags.push('初一／十五拜拜日'); high = true; if (kind === 'normal') kind = 'festival'; }
+    }
+    if (solarQingming) { tags.push('清明節掃墓燒金紙'); high = true; if (kind === 'normal') kind = 'festival'; }
+    if (!tags.length) tags.push('一般日');
+    return { lunar: l, lunarText: l ? l.text : '農曆（無法換算）', tags: tags, highRisk: high, kind: kind,
+             label: (l ? l.text : '農曆（無法換算）') + '・' + tags.join('、'),
+             banner: high ? '🔥 燒金紙煙味提醒：' + (l ? l.text : '') + '・' + tags.filter(function (x) { return x !== '一般日'; }).join('、') + '。沿線廟宇' + (kind === 'shop' ? '與店家騎樓' : '與主要街道') + '附近可能有燒金紙煙味，敏感者可留意下風處或改走其他路線。' : '' };
   }
   function dayContext(date, city) { // 週三、週日垃圾車停收；初一、十五廟宇加強
     var wd = date.getDay(), ld = lunarDay(date);
@@ -1144,13 +1344,15 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
   // ───────── 7. 建議：最清新路線 / 時段 ─────────
   function mkCtxFn(env) { // env: {W, city, date, aqi, manual, useMrt, garbageOverride}
     var dc = dayContext(env.date, env.city); var ds = dateStr(env.date);
+    var ji = jossInfo(env.date);
     // 預設開啟，再依各站 days 旗標判斷（台北週三／週日停收已寫入 days）。總開關可被 checkbox 關掉。
     var garbage = env.garbageOverride == null ? true : env.garbageOverride;
     return function (m) {
       var hour = Math.floor(clamp(m, 0, 1439) / 60); var w = weatherAt(env.W, env.city, ds, hour, env.manual);
       return { T: w.T, RH: w.RH, wsrc: w.src, aqi: env.aqi ? env.aqi.aqi : 50, wind: env.aqi ? env.aqi.wind : 0,
                garbageToday: garbage, festival: dc.festival, dayType: dc.dayType, weekday: dc.weekday,
-               useMrt: env.useMrt !== false };
+               useMrt: env.useMrt !== false,
+               joss: env.joss !== false, jossInfo: ji, windDir: env.windDir, windSpeed: env.windSpeed };
     };
   }
   function scan(preps, sources, env, from, to, stepMin, extra) {
@@ -1169,8 +1371,8 @@ details summary{cursor:pointer;color:#24483a;font-weight:600}
     return rows;
   }
   var api = { TYPES: TYPES, LEVELS: LEVELS, level: level, hav: hav, activity: activity, heatFactor: heatFactor, ambient: ambient,
-    sourceContribs: sourceContribs, collapseSameType: collapseSameType, pointScore: pointScore, flattenLegs: flattenLegs, prepRoute: prepRoute, scoreRoute: scoreRoute, segments: segments,
-    weatherAt: weatherAt, nearestAqi: nearestAqi, lunarDay: lunarDay, dayContext: dayContext, mkCtxFn: mkCtxFn, scan: scan, dateStr: dateStr,    trafficHourFactor: trafficHourFactor, pm25Level: pm25Level, pm25At: pm25At, exhaustAt: exhaustAt, combinedScore: combinedScore };
+    sourceContribs: sourceContribs, collapseSameType: collapseSameType, pointScore: pointScore, flattenLegs: flattenLegs, prepRoute: prepRoute, scoreRoute: scoreRoute, segments: segments, jossContribs: jossContribs, buildJossSources: buildJossSources, windAdjust: windAdjust,
+    weatherAt: weatherAt, nearestAqi: nearestAqi, lunarDay: lunarDay, lunarDate: lunarDate, jossInfo: jossInfo, taipeiYMD: taipeiYMD, dayContext: dayContext, mkCtxFn: mkCtxFn, scan: scan, dateStr: dateStr,    trafficHourFactor: trafficHourFactor, pm25Level: pm25Level, pm25At: pm25At, exhaustAt: exhaustAt, combinedScore: combinedScore };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OdorEngine = api;
 })(typeof window !== 'undefined' ? window : this);
 </script>
@@ -1517,7 +1719,7 @@ var S={si:0,ri:0,start:19*60,manual:false,T:26,RH:75,gOverride:null,mrt:true,pla
 var sc,preps,res,scanRows,env,ctxFn,aqi,map,layers={routes:[],src:[],walker:null,cloud:null,srcMarkers:[],spice:[]};
 function fmt(m){m=((Math.round(m)%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm}
 function pdate(){var p=S.dateStr.split('-');return new Date(+p[0],+p[1]-1,+p[2],12,0,0)}
-function today(){var d=new Date();return E.dateStr(d)}
+function today(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(e){return E.dateStr(new Date())}}
 // ───── 初始化 ─────
 var sel=$('scen');
 (function(){var o=document.createElement('option');o.value='custom';o.textContent='自訂起訖（走路／通勤）';sel.appendChild(o);
@@ -1557,9 +1759,47 @@ function loadCustom(){
 }
 function loadScenario(i){ if(i==='custom'||i==='0'&&sel.value==='custom') loadCustom(); else loadPreset(+i); }
 
-function envNow(){var d=pdate();return {W:D.weather,city:sc&&sc.city||'taipei',date:d,aqi:aqi,manual:S.manual?{T:S.T,RH:S.RH}:null,useMrt:S.mrt,garbageOverride:S.gOverride,roads:ROADS,aqiList:D.aqi}}
+function envNow(){var d=pdate();return {W:D.weather,city:sc&&sc.city||'taipei',date:d,aqi:aqi,manual:S.manual?{T:S.T,RH:S.RH}:null,useMrt:S.mrt,garbageOverride:S.gOverride,roads:ROADS,aqiList:D.aqi,joss:S.joss!==false,windDir:S.wind?S.wind.dir:null,windSpeed:S.wind?S.wind.speed:null}}
+// ───── 農曆與燒金紙煙味 ─────
+function windFor(ds, hour){
+  var w=S.windData&&S.windData[ds];
+  if(w&&w[hour])return {dir:w[hour][0],speed:w[hour][1],src:'Open-Meteo'};
+  var mo=+ds.split('-')[1];
+  // 備援：台灣冬季盛行東北風、夏季盛行西南風（啟發式）
+  var ne=(mo>=10||mo<=4);
+  return {dir:ne?45:225,speed:2,src:'季節盛行風備援'};
+}
+function updateLunarUI(){
+  var d=pdate(),ji=E.jossInfo(d),b=$('lunarBadge');
+  if(b){b.textContent=ji.label+(S.joss===false?'（燒金紙圖層已關閉）':'');b.style.background=ji.highRisk?'#fff4e6':'#f1f3f5';b.style.color=ji.highRisk?'#d9480f':'#495057';}
+  var bn=$('jossBanner');
+  if(bn){if(ji.highRisk&&S.joss!==false){bn.style.display='block';bn.textContent=ji.banner;}else{bn.style.display='none';bn.textContent='';}}
+  var wn=$('windNote');
+  if(wn){var h=Math.floor(S.start/60),wd=windFor(S.dateStr,h);var dirs=['北','東北','東','東南','南','西南','西','西北'];wn.textContent=' · 風：'+dirs[Math.round(wd.dir/45)%8]+'風 '+wd.speed.toFixed(1)+' m/s（'+wd.src+'）';}
+}
+function renderJossBreak(){
+  var box=$('jossBreak');if(!box)return;
+  if(!res||!res.length){box.innerHTML='';return;}
+  var ji=E.jossInfo(pdate()),r=res[S.ri],j=r.joss||{score:0};
+  var sh=(r.share||[]).filter(function(x){return x.t==='joss_paper';})[0];
+  var pct=sh?sh.share*100:0;
+  var lab=j.label||(ji.kind==='shop'?'燒金紙（初二／十六店家拜土地公）':'燒金紙煙味（農曆）');
+  if(S.joss===false){box.innerHTML='🔥 <b>燒金紙煙味（農曆）</b>：已關閉，不計入臭度。';return;}
+  box.innerHTML='🔥 <b>'+lab+'</b>：'+ji.label+'；路線 '+sc.routes[S.ri].id+' 燒金紙指數 '+j.score.toFixed(1)+'，氣味占比 '+(pct<0.05?'0':pct.toFixed(1))+'%<br><span class="note">依農曆日期、時段、廟宇與沿街店面密度及風向估算的啟發式風險，非即時監測。捷運地下段不計。</span>';
+}
+function loadWind(){
+  var url='https://api.open-meteo.com/v1/forecast?latitude=25.05&longitude=121.53&hourly=wind_speed_10m,wind_direction_10m&timezone=Asia%2FTaipei&past_days=14&forecast_days=16&wind_speed_unit=ms';
+  return fetch(url).then(function(r){if(!r.ok)throw new Error('open-meteo '+r.status);return r.json();}).then(function(dd){
+    var h=dd.hourly||{},map={};
+    (h.time||[]).forEach(function(ts,i){var ds=ts.slice(0,10),hr=+ts.slice(11,13);(map[ds]||(map[ds]={}))[hr]=[+h.wind_direction_10m[i],+h.wind_speed_10m[i]];});
+    S.windData=map;setWind();if(preps&&preps.length)recompute(false);else updateLunarUI();
+  }).catch(function(){S.windData=null;setWind();updateLunarUI();});
+}
+function setWind(){S.wind=windFor(S.dateStr,Math.floor(S.start/60));}
 function recompute(resetSim){
+  setWind();
   env=envNow();ctxFn=E.mkCtxFn(env);
+  updateLunarUI();
   var dc=E.dayContext(env.date,sc.city);
   var gon=$('gOn');if(S.gOverride==null)gon.checked=dc.garbageToday;
   env.garbageOverride=gon.checked;S.gOverride=null;ctxFn=E.mkCtxFn(env);
@@ -1572,7 +1812,7 @@ function recompute(resetSim){
   if(!S.manual){S.T=Math.round(w.T);S.RH=Math.round(w.RH);$('Ti').value=S.T;$('Hi').value=S.RH}
   $('Tl').textContent=S.T;$('Hl').textContent=S.RH;
   $('tlabel').textContent=fmt(S.start);
-  drawRoutes();renderRouteCards();renderRec();drawCharts();renderSrcInfo();renderLegend();updateSrcActivity();
+  drawRoutes();renderRouteCards();renderRec();drawCharts();renderSrcInfo();renderLegend();renderJossBreak();updateSrcActivity();
   if(resetSim)resetWalk();else seek($('prog').value/1000,true);
 }
 // ───── 地圖圖層 ─────
@@ -1866,6 +2106,7 @@ function clearCustomResults(msg){
   ['c1','c2','c3'].forEach(function(id){var c=$(id); if(c&&c.getContext){try{c.getContext('2d').clearRect(0,0,c.width,c.height);}catch(e){}}});
   $('log').innerHTML='';
   if($('spiceBreak'))$('spiceBreak').innerHTML='';
+  if($('jossBreak'))$('jossBreak').innerHTML='';
   S.playing=false;
 }
 function doPlan(){
@@ -1919,6 +2160,7 @@ $('Hi').oninput=function(){S.RH=+this.value;S.manual=true;$('manual').checked=tr
 $('gOn').onchange=function(){S.gOverride=this.checked;recompute(true)};
 $('mrtOn').onchange=function(){S.mrt=this.checked;recompute(true)};
 $('spiceLayer').onchange=function(){drawSpiceLayer();renderLegend();};
+$('jossOn').onchange=function(){S.joss=this.checked;recompute(true)};
 $('play').onclick=function(){if(!preps||!preps.length)return;if(S.elapsed>=(preps[S.ri].minutes||0)*60)resetWalk();S.playing=!S.playing;this.textContent=S.playing?'⏸ 暫停':'▶ 繼續'};
 $('reset').onclick=resetWalk;
 $('spd').onchange=function(){S.speed=+this.value};
@@ -1927,6 +2169,7 @@ window.addEventListener('resize',function(){drawCharts();render()});
 // 供截圖/測試：#date=2026-12-07&t=19:00&s=0&r=0&seek=0.45
 var H={};location.hash.slice(1).split('&').forEach(function(kv){var p=kv.split('=');if(p[0])H[p[0]]=decodeURIComponent(p[1]||'')});
 if(H.date){S.dateStr=H.date;$('date').value=H.date}
+loadWind();
 if(H.t){var q=H.t.split(':');S.start=+q[0]*60+(+q[1]||0);$('tstart').value=S.start}
 if(H.s){sel.value=H.s}
 loadScenario(H.s&&H.s!=='custom'?+H.s:'custom');
