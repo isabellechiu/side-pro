@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>電容印章長輩電子簽章｜原型</title>
+<style>
+  :root {
+    --paper: #fbf6ec;
+    --paper2: #f3ead8;
+    --ink: #2b2118;
+    --muted: #6b5a48;
+    --vermilion: #c3272b;
+    --vermilion-dark: #8e1b1f;
+    --line-green: #06c755;
+    --ok: #1f7a3a;
+    --card: #fffdf8;
+    --border: #e2d3b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 20px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .linebar {
+    background: #1f2a24;
+    color: #fff;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+  }
+  .linebar .dot {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--line-green); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; flex: none;
+  }
+  .linebar b { font-size: 20px; }
+  .linebar small { display: block; color: #cfe8d6; font-size: 16px; }
+  header.hero { padding: 18px 16px 6px; text-align: center; }
+  header.hero h1 {
+    font-family: "Noto Serif TC", "PMingLiU", serif;
+    font-size: 32px; margin: 0 0 4px; color: var(--vermilion-dark);
+    letter-spacing: .08em;
+  }
+  header.hero p { margin: 0; color: var(--muted); font-size: 18px; }
+  .steps {
+    display: flex; gap: 8px; padding: 14px 12px 6px;
+    max-width: 720px; margin: 0 auto;
+  }
+  .step {
+    flex: 1; text-align: center; background: var(--paper2);
+    border: 2px solid var(--border); border-radius: 14px;
+    padding: 10px 4px; font-size: 18px; font-weight: 700; color: var(--muted);
+  }
+  .step .n {
+    display: inline-flex; width: 32px; height: 32px; border-radius: 50%;
+    align-items: center; justify-content: center;
+    background: #fff; border: 2px solid var(--border); margin-right: 4px;
+  }
+  .step.active { background: #fff; border-color: var(--vermilion); color: var(--vermilion-dark); }
+  .step.active .n { background: var(--vermilion); color: #fff; border-color: var(--vermilion); }
+  .step.done { border-color: var(--ok); color: var(--ok); }
+  .step.done .n { background: var(--ok); color: #fff; border-color: var(--ok); }
+  main { max-width: 720px; margin: 0 auto; padding: 8px 12px 48px; }
+  section.card {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 18px; padding: 16px; margin: 14px 0;
+    box-shadow: 0 2px 0 #e7d8bc;
+  }
+  h2 { font-size: 26px; margin: 0 0 10px; color: var(--vermilion-dark); }
+  p { font-size: 20px; }
+  .docwrap {
+    background: #e9dfcc; border-radius: 12px; padding: 10px;
+    overflow: auto; text-align: center;
+  }
+  #docCanvas { width: 100%; max-width: 520px; height: auto; background: #fff; box-shadow: 0 2px 10px #0002; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  button, label.filebtn {
+    font-family: inherit; font-size: 24px; font-weight: 700;
+    min-height: 60px; padding: 12px 18px; border-radius: 16px;
+    border: 3px solid var(--vermilion); background: #fff; color: var(--vermilion-dark);
+    cursor: pointer; flex: 1 1 220px;
+  }
+  button.primary { background: var(--vermilion); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  label.filebtn { display: flex; align-items: center; justify-content: center; text-align: center; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .hint { font-size: 18px; color: var(--muted); margin: 8px 0 0; }
+  #pad {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    margin: 8px auto;
+    border: 6px dashed var(--vermilion);
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at 50% 40%, #fff 0%, #fff6f4 70%, #fdecea 100%);
+    touch-action: none;
+    -webkit-user-select: none; user-select: none;
+    overflow: hidden;
+  }
+  #pad.ok { border-style: solid; border-color: var(--ok); background: #f1faf3; }
+  #pad.bad { border-color: #b45309; }
+  #pad .padlabel {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; pointer-events: none;
+    font-size: 28px; font-weight: 800; color: var(--vermilion);
+    font-family: "Noto Serif TC", serif;
+  }
+  .touchdot {
+    position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-radius: 50%; background: rgba(195,39,43,.78);
+    border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(195,39,43,.35);
+    pointer-events: none;
+  }
+  .status {
+    text-align: center; font-size: 22px; font-weight: 700; min-height: 2em;
+  }
+  .status.ok { color: var(--ok); }
+  .status.bad { color: #9a3412; }
+  label.sliderlbl { display: block; font-size: 20px; font-weight: 700; margin-top: 8px; }
+  input[type=range] { width: 100%; height: 44px; }
+  input[type=text] {
+    font-family: inherit; font-size: 24px; padding: 10px 12px;
+    border: 3px solid var(--border); border-radius: 12px; width: 100%;
+    background: #fff;
+  }
+  .kv { font-size: 18px; background: var(--paper2); border-radius: 12px; padding: 10px 12px; word-break: break-all; }
+  .kv div { margin: 4px 0; }
+  .seal-preview { display: flex; justify-content: center; margin: 8px 0; }
+  #sealCanvas { width: 180px; height: 180px; }
+  .linechat {
+    background: #8cabd9; border-radius: 16px; padding: 14px;
+  }
+  .bubble {
+    background: #fff; border-radius: 16px; padding: 12px 14px; max-width: 92%;
+    margin-left: auto; box-shadow: 0 1px 2px #0002;
+  }
+  .bubble .who { font-size: 16px; color: #345; margin-bottom: 4px; }
+  .filecard { display: flex; gap: 10px; align-items: center; }
+  .pdficon {
+    width: 54px; height: 64px; background: #c3272b; color: #fff; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex: none;
+  }
+  .bubble .fname { font-size: 20px; font-weight: 700; }
+  .bubble .meta { font-size: 16px; color: #555; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: var(--muted); font-size: 16px; padding: 0 16px 30px; }
+  .smallnote { font-size: 16px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="linebar" role="banner">
+    <div class="dot">LINE</div>
+    <div>
+      <b>從 LINE 開啟的文件</b>
+      <small id="lineFileName">居家長照服務同意書.pdf</small>
+    </div>
+  </div>
+
+  <header class="hero">
+    <h1>電容印章簽章</h1>
+    <p>看完文件後，把實體印章壓在紅框內，就完成簽章。</p>
+  </header>
+
+  <div class="steps" aria-label="步驟">
+    <div class="step active" id="step1"><span class="n">1</span>看文件</div>
+    <div class="step" id="step2"><span class="n">2</span>壓印章</div>
+    <div class="step" id="step3"><span class="n">3</span>完成回傳</div>
+  </div>
+
+  <main>
+    <section class="card" id="docSection">
+      <h2>1. 看文件</h2>
+      <div class="docwrap">
+        <canvas id="docCanvas" width="794" height="1123" aria-label="文件預覽"></canvas>
+      </div>
+      <div class="row">
+        <label class="filebtn" for="pdfInput">上傳自己的 PDF</label>
+        <input id="pdfInput" type="file" accept="application/pdf">
+        <button type="button" id="useSample">改用範例同意書</button>
+      </div>
+      <p class="hint" id="docHint">目前是內建範例：「居家長照服務同意書」。也可以上傳自己的 PDF。</p>
+    </section>
+
+    <section class="card" id="stampSection">
+      <h2>2. 壓印章</h2>
+      <p>請用整隻手握住印章，把底部四個導電點一起壓在下面的紅框內。</p>
+      <div id="pad" aria-label="蓋章區">
+        <div class="padlabel" id="padLabel">請把實體印章<br>壓在紅框內</div>
+      </div>
+      <div class="status" id="stampStatus">等待印章壓下…</div>
+
+      <div class="row">
+        <button type="button" class="primary" id="simBtn">模擬實體印章蓋下</button>
+      </div>
+      <p class="hint">電腦上或印章還沒印好時，可按「模擬實體印章蓋下」看完整流程。</p>
+
+      <label class="sliderlbl" for="tolSlider">辨識寬容度：<span id="tolVal">0.12</span>（數字越大越容易通過）</label>
+      <input id="tolSlider" type="range" min="0.04" max="0.30" step="0.01" value="0.12">
+
+      <h2 style="margin-top:18px;">配對我的實體印章</h2>
+      <p>如果您的印章點位和預設不同，請先輸入姓名，再按「開始配對」，然後把印章壓在紅框內一次。</p>
+      <label class="sliderlbl" for="signerName">簽章姓名</label>
+      <input id="signerName" type="text" value="林阿嬤" maxlength="8" autocomplete="off">
+      <div class="row">
+        <button type="button" id="enrollBtn">開始配對</button>
+        <button type="button" id="resetEnrollBtn">恢復預設印章</button>
+      </div>
+      <div class="kv" id="enrollInfo"></div>
+    </section>
+
+    <section class="card hidden" id="doneSection">
+      <h2>3. 完成回傳</h2>
+      <p id="doneMsg">簽章完成。已把紅色印章蓋到文件上，並寫入稽核軌跡。</p>
+      <div class="seal-preview"><canvas id="sealCanvas" width="360" height="360"></canvas></div>
+      <div class="kv" id="auditBox"></div>
+      <div class="row">
+        <button type="button" class="primary" id="downloadBtn">下載已簽章 PDF</button>
+        <button type="button" id="againBtn">再簽一份</button>
+      </div>
+      <p class="hint" id="downloadHint"></p>
+
+      <h2 style="margin-top:18px;">模擬回傳到 LINE 聊天室</h2>
+      <div class="linechat" id="linePreview">
+        <div class="bubble">
+          <div class="who">簽章服務</div>
+          <div class="filecard">
+            <div class="pdficon">PDF</div>
+            <div>
+              <div class="fname" id="lineSignedName">居家長照服務同意書_已簽章.pdf</div>
+              <div class="meta" id="lineSignedMeta">已完成電容印章簽章</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="smallnote">這是畫面預覽，原型不會真的把檔案傳回 LINE。</p>
+    </section>
+  </main>
+  <footer>原型僅供展示。正式使用前仍需確認簽署流程與保存方式。</footer>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // 與 hw/stamp_v1.stl 底面四個不對稱凹槽完全相同的座標（mm，原點在底座中心）
+  const STAMP_POINTS_MM = [
+    [1.5, 11.8],
+    [-11.6, 8.8],
+    [-5.2, -10.1],
+    [11.6, -12.1]
+  ];
+
+  const STORE_KEY = "elder-stamp-sign-enrollment-v1";
+
+  const docCanvas = document.getElementById("docCanvas");
+  const docCtx = docCanvas.getContext("2d");
+  const pad = document.getElementById("pad");
+  const padLabel = document.getElementById("padLabel");
+  const stampStatus = document.getElementById("stampStatus");
+  const tolSlider = document.getElementById("tolSlider");
+  const tolVal = document.getElementById("tolVal");
+  const signerName = document.getElementById("signerName");
+  const enrollInfo = document.getElementById("enrollInfo");
+
+  let tolerance = 0.12;
+  let mode = "sign"; // sign | enroll
+  let signed = false;
+  let busy = false;
+  let originalPdfBytes = null;
+  let originalName = "居家長照服務同意書.pdf";
+  let sourceKind = "sample";
+  let signedPdfBytes = null;
+  let signedFileName = "居家長照服務同意書_已簽章.pdf";
+  let lastAudit = null;
+  let stableTimer = null;
+  let uploadedPreview = null; // canvas or null
+
+  function pairwiseRatios(points) {
+    const ds = [];
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const dx = points[i][0] - points[j][0];
+        const dy = points[i][1] - points[j][1];
+        ds.push(Math.hypot(dx, dy));
+      }
+    }
+    ds.sort((a, b) => a - b);
+    const max = ds[ds.length - 1] || 1;
+    return ds.map((d) => d / max);
+  }
+
+  const DEFAULT_RATIOS = pairwiseRatios(STAMP_POINTS_MM);
+
+  function l2(a, b) {
+    let s = 0;
+    for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) * (a[i] - b[i]);
+    return Math.sqrt(s);
+  }
+
+  function geometricId(ratios) {
+    const txt = ratios.map((r) => r.toFixed(3)).join("-");
+    let h = 2166136261;
+    for (let i = 0; i < txt.length; i++) {
+      h ^= txt.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return "STAMP-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  }
+
+  function loadEnrollment() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || !Array.isArray(obj.ratios) || obj.ratios.length !== 6) return null;
+      return obj;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveEnrollment(obj) {
+    localStorage.setItem(STORE_KEY, JSON.stringify(obj));
+  }
+
+  function currentEnrollment() {
+    const saved = loadEnrollment();
+    if (saved) return saved;
+    return {
+      name: "林阿嬤",
+      ratios: DEFAULT_RATIOS,
+      source: "default",
+      pointsMm: STAMP_POINTS_MM
+    };
+  }
+
+  function refreshEnrollInfo() {
+    const e = currentEnrollment();
+    const src = e.source === "default" ? "預設印章（stamp_v1 四點）" : "已配對的實體印章";
+    enrollInfo.innerHTML =
+      "<div><b>目前使用：</b>" + escapeHtml(src) + "</div>" +
+      "<div><b>簽章姓名：</b>" + escapeHtml(e.name || "林阿嬤") + "</div>" +
+      "<div><b>幾何指紋（6 個距離比例）：</b>" + e.ratios.map((r) => r.toFixed(3)).join("、") + "</div>" +
+      "<div><b>印章幾何編號：</b>" + geometricId(e.ratios) + "</div>";
+    if (e.name) signerName.value = e.name;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      const el = document.getElementById("step" + i);
+      el.classList.remove("active", "done");
+      if (i < n) el.classList.add("done");
+      if (i === n) el.classList.add("active");
+    }
+  }
+
+  function taipeiNow() {
+    const fmt = new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    });
+    const parts = fmt.formatToParts(new Date());
+    const g = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+    return g("year") + "/" + g("month") + "/" + g("day") + " " + g("hour") + ":" + g("minute") + ":" + g("second") + "（台北時間）";
+  }
+
+  function taipeiShort() {
+    const fmt = new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit",
+      hour12: false
+    });
+    const parts = fmt.formatToParts(new Date());
+    const g = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+    return g("year") + "/" + g("month") + "/" + g("day") + " " + g("hour") + ":" + g("minute");
+  }
+
+  async function sha256Hex(bytes) {
+    const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const hash = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function drawSampleDocument() {
+    const w = docCanvas.width, h = docCanvas.height;
+    docCtx.fillStyle = "#fffdf8";
+    docCtx.fillRect(0, 0, w, h);
+    docCtx.strokeStyle = "#c3272b";
+    docCtx.lineWidth = 6;
+    docCtx.strokeRect(28, 28, w - 56, h - 56);
+    docCtx.strokeStyle = "#e7c9a0";
+    docCtx.lineWidth = 2;
+    docCtx.strokeRect(42, 42, w - 84, h - 84);
+
+    docCtx.fillStyle = "#8e1b1f";
+    docCtx.textAlign = "center";
+    docCtx.font = "700 54px 'Noto Serif TC', 'PMingLiU', serif";
+    docCtx.fillText("居家長照服務同意書", w / 2, 130);
+
+    docCtx.fillStyle = "#6b5a48";
+    docCtx.font = "28px 'Noto Sans TC', sans-serif";
+    docCtx.fillText("範例文件　僅供簽章原型展示", w / 2, 178);
+
+    docCtx.textAlign = "left";
+    docCtx.fillStyle = "#2b2118";
+    docCtx.font = "32px 'Noto Sans TC', sans-serif";
+    const lines = [
+      "立同意書人：林阿嬤",
+      "服務單位：安心居家長照服務中心",
+      "服務項目：居家照顧、陪伴就醫、生活協助",
+      "",
+      "一、本人已閱讀並了解居家服務內容、",
+      "　　服務時間與收費方式。",
+      "二、本人同意服務人員依約定到宅提供",
+      "　　照顧，並配合必要的服務紀錄。",
+      "三、本人知悉可隨時提出疑問，服務單位",
+      "　　應以清楚的方式說明。",
+      "四、本同意書經本人以實體印章蓋章後，",
+      "　　作為同意接受服務的紀錄。",
+      "",
+      "同意人簽名／蓋章："
+    ];
+    let y = 250;
+    for (const line of lines) {
+      docCtx.fillText(line, 78, y);
+      y += 48;
+    }
+
+    // signature box
+    docCtx.strokeStyle = "#c3272b";
+    docCtx.setLineDash([12, 8]);
+    docCtx.lineWidth = 3;
+    docCtx.strokeRect(430, 860, 280, 180);
+    docCtx.setLineDash([]);
+    docCtx.fillStyle = "#c3272b";
+    docCtx.font = "26px 'Noto Sans TC', sans-serif";
+    docCtx.textAlign = "center";
+    docCtx.fillText("蓋章處", 570, 960);
+
+    docCtx.textAlign = "left";
+    docCtx.fillStyle = "#2b2118";
+    docCtx.font = "28px 'Noto Sans TC', sans-serif";
+    docCtx.fillText("日期：簽署當日", 78, 1040);
+  }
+
+  function drawUploadedPlaceholder(name) {
+    const w = docCanvas.width, h = docCanvas.height;
+    docCtx.fillStyle = "#fffdf8";
+    docCtx.fillRect(0, 0, w, h);
+    docCtx.strokeStyle = "#c3272b";
+    docCtx.lineWidth = 6;
+    docCtx.strokeRect(28, 28, w - 56, h - 56);
+    docCtx.fillStyle = "#8e1b1f";
+    docCtx.textAlign = "center";
+    docCtx.font = "700 46px 'Noto Serif TC', serif";
+    docCtx.fillText("已上傳的 PDF", w / 2, 160);
+    docCtx.fillStyle = "#2b2118";
+    docCtx.font = "32px 'Noto Sans TC', sans-serif";
+    wrapText(docCtx, name, w / 2, 240, w - 140, 44);
+    docCtx.font = "28px 'Noto Sans TC', sans-serif";
+    docCtx.fillStyle = "#6b5a48";
+    docCtx.fillText("簽章時會把紅色印章蓋在這份 PDF 的最後一頁，", w / 2, 420);
+    docCtx.fillText("並在後面加上一頁稽核軌跡。", w / 2, 470);
+    docCtx.fillText("若瀏覽器無法預覽原檔內容，仍可完成簽章與下載。", w / 2, 540);
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const chars = String(text).split("");
+    let line = "";
+    let yy = y;
+    for (const ch of chars) {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, x, yy);
+        line = ch;
+        yy += lineHeight;
+      } else line = test;
+    }
+    if (line) ctx.fillText(line, x, yy);
+  }
+
+  async function buildSamplePdf() {
+    drawSampleDocument();
+    const png = await canvasToPngBytes(docCanvas);
+    const pdf = await PDFLib.PDFDocument.create();
+    const page = pdf.addPage([595.28, 841.89]);
+    const img = await pdf.embedPng(png);
+    page.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    const bytes = await pdf.save();
+    return bytes;
+  }
+
+  function canvasToPngBytes(canvas) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(async (blob) => {
+        if (!blob) return reject(new Error("canvas toBlob failed"));
+        resolve(new Uint8Array(await blob.arrayBuffer()));
+      }, "image/png");
+    });
+  }
+
+  function drawSeal(name, when) {
+    const c = document.createElement("canvas");
+    c.width = 420; c.height = 420;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, 420, 420);
+    const red = "#c3272b";
+    ctx.strokeStyle = red;
+    ctx.fillStyle = red;
+    ctx.lineWidth = 16;
+    roundRect(ctx, 28, 28, 364, 364, 18);
+    ctx.fillStyle = "#fffdf8";
+    ctx.fill();
+    ctx.fillStyle = red;
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    roundRect(ctx, 52, 52, 316, 316, 10);
+    ctx.stroke();
+
+    const chars = Array.from(name || "林阿嬤").slice(0, 4);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 92px 'Noto Serif TC', 'PMingLiU', serif";
+    if (chars.length <= 2) {
+      ctx.fillText(chars.join(""), 210, 175);
+    } else if (chars.length === 3) {
+      ctx.fillText(chars[0], 145, 150);
+      ctx.fillText(chars[1], 275, 150);
+      ctx.fillText(chars[2], 210, 255);
+    } else {
+      ctx.fillText(chars[0], 145, 145);
+      ctx.fillText(chars[1], 275, 145);
+      ctx.fillText(chars[2], 145, 250);
+      ctx.fillText(chars[3], 275, 250);
+    }
+    ctx.font = "700 28px 'Noto Serif TC', serif";
+    ctx.fillText("印", 210, 330);
+    ctx.font = "22px 'Noto Sans TC', sans-serif";
+    ctx.fillStyle = red;
+    // date under seal image, outside? keep inside bottom
+    return c;
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawSealWithDate(name, when) {
+    const seal = drawSeal(name, when);
+    const c = document.createElement("canvas");
+    c.width = 460; c.height = 540;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(seal, 20, 0);
+    ctx.fillStyle = "#c3272b";
+    ctx.textAlign = "center";
+    ctx.font = "700 28px 'Noto Sans TC', sans-serif";
+    ctx.fillText(when, 230, 470);
+    ctx.font = "700 26px 'Noto Serif TC', serif";
+    ctx.fillText("電容印章簽章", 230, 512);
+    return c;
+  }
+
+  function playThud() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.16);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.7, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.08), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const ng = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 900;
+      ng.gain.value = 0.35;
+      noise.connect(filter).connect(ng).connect(ctx.destination);
+      noise.start(now);
+      setTimeout(() => ctx.close().catch(() => {}), 500);
+    } catch (e) {}
+  }
+
+  function buzz() {
+    try { if (navigator.vibrate) navigator.vibrate([40, 30, 80]); } catch (e) {}
+  }
+
+  function clearDots() {
+    pad.querySelectorAll(".touchdot").forEach((n) => n.remove());
+  }
+
+  function showDots(points, rect) {
+    clearDots();
+    for (const p of points) {
+      const d = document.createElement("div");
+      d.className = "touchdot";
+      d.style.left = (p[0] - rect.left) + "px";
+      d.style.top = (p[1] - rect.top) + "px";
+      pad.appendChild(d);
+    }
+  }
+
+  function touchesToPoints(touchList) {
+    const pts = [];
+    for (let i = 0; i < touchList.length; i++) {
+      pts.push([touchList[i].clientX, touchList[i].clientY]);
+    }
+    return pts;
+  }
+
+  function bestFour(points) {
+    if (points.length === 4) return points;
+    if (points.length < 4) return null;
+    // 若多於 4 點，挑與已登記指紋最接近的 4 點組合
+    const enrolled = currentEnrollment().ratios;
+    let best = null;
+    const idx = points.map((_, i) => i);
+    const combos = combinations(idx, 4);
+    for (const c of combos) {
+      const sel = c.map((i) => points[i]);
+      const err = l2(pairwiseRatios(sel), mode === "enroll" ? pairwiseRatios(sel) : enrolled);
+      if (mode === "enroll") {
+        // 配對時取彼此距離較分散的組合：用最大跨距
+        const ratios = pairwiseRatios(sel);
+        const spread = ratios[0];
+        if (!best || spread > best.spread) best = { sel, spread, err: 0 };
+      } else if (!best || err < best.err) {
+        best = { sel, err };
+      }
+    }
+    return best ? best.sel : null;
+  }
+
+  function combinations(arr, k) {
+    const out = [];
+    function rec(start, path) {
+      if (path.length === k) { out.push(path.slice()); return; }
+      for (let i = start; i < arr.length; i++) {
+        path.push(arr[i]);
+        rec(i + 1, path);
+        path.pop();
+      }
+    }
+    rec(0, []);
+    return out;
+  }
+
+  function handleTouches(ev) {
+    if (signed && mode !== "enroll") return;
+    const rect = pad.getBoundingClientRect();
+    const pts = touchesToPoints(ev.touches);
+    if (pts.length < 4) {
+      if (pts.length > 0) {
+        showDots(pts, rect);
+        stampStatus.textContent = "目前偵測到 " + pts.length + " 個接觸點，印章需要 4 個點。";
+        stampStatus.className = "status";
+      }
+      return;
+    }
+    const four = bestFour(pts);
+    showDots(four, rect);
+    clearTimeout(stableTimer);
+    stableTimer = setTimeout(() => onFourPoints(four), 180);
+  }
+
+  async function onFourPoints(four) {
+    if (!four || busy) return;
+    const ratios = pairwiseRatios(four);
+    if (mode === "enroll") {
+      const name = (signerName.value || "林阿嬤").trim() || "林阿嬤";
+      const obj = { name, ratios, source: "enrolled", enrolledAt: taipeiNow() };
+      saveEnrollment(obj);
+      mode = "sign";
+      document.getElementById("enrollBtn").textContent = "開始配對";
+      refreshEnrollInfo();
+      stampStatus.textContent = "配對完成！之後用這顆印章蓋下即可簽章。";
+      stampStatus.className = "status ok";
+      pad.classList.add("ok");
+      padLabel.innerHTML = "配對完成";
+      buzz();
+      playThud();
+      setTimeout(() => {
+        if (!signed) {
+          pad.classList.remove("ok");
+          padLabel.innerHTML = "請把實體印章<br>壓在紅框內";
+        }
+      }, 1600);
+      return;
+    }
+    const enrolled = currentEnrollment();
+    const err = l2(ratios, enrolled.ratios);
+    if (err <= tolerance) {
+      await completeSigning(ratios, err, "實體印章辨識通過");
+    } else {
+      pad.classList.add("bad");
+      stampStatus.textContent = "這組點位和已配對的印章不同（誤差 " + err.toFixed(3) + "）。請再壓一次，或先做配對。";
+      stampStatus.className = "status bad";
+    }
+  }
+
+  function stampOverlayOnPreview(sealCanvas) {
+    // 把印章畫到文件預覽右下蓋章處
+    const w = docCanvas.width, h = docCanvas.height;
+    if (sourceKind === "sample") {
+      drawSampleDocument();
+      docCtx.drawImage(sealCanvas, 468, 862, 204, 239);
+    } else if (uploadedPreview) {
+      docCtx.drawImage(uploadedPreview, 0, 0, w, h);
+      docCtx.drawImage(sealCanvas, w - 340, h - 390, 280, 320);
+    } else {
+      drawUploadedPlaceholder(originalName);
+      docCtx.drawImage(sealCanvas, w - 340, h - 390, 280, 320);
+    }
+  }
+
+  async function completeSigning(ratios, err, how) {
+    if (signed || busy) return;
+    busy = true;
+    try {
+      if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
+      const name = (currentEnrollment().name || signerName.value || "林阿嬤").trim() || "林阿嬤";
+      const when = taipeiShort();
+      const whenFull = taipeiNow();
+      const seal = drawSealWithDate(name, when);
+      const sealView = document.getElementById("sealCanvas");
+      sealView.getContext("2d").clearRect(0, 0, sealView.width, sealView.height);
+      sealView.getContext("2d").drawImage(seal, 0, 0, sealView.width, sealView.height);
+
+      const docHash = await sha256Hex(originalPdfBytes);
+      const gid = geometricId(currentEnrollment().ratios);
+      const audit = {
+        time: whenFull,
+        sha256: docHash,
+        stampId: gid,
+        signer: name,
+        error: err,
+        status: "驗證通過",
+        how: how,
+        ratios: ratios
+      };
+      lastAudit = audit;
+
+      signedPdfBytes = await makeSignedPdf(originalPdfBytes, seal, audit);
+      signed = true;
+      buzz();
+      playThud();
+      stampOverlayOnPreview(seal);
+      pad.classList.remove("bad");
+      pad.classList.add("ok");
+      padLabel.innerHTML = "簽章完成";
+      stampStatus.textContent = "印章辨識成功，簽章完成。";
+      stampStatus.className = "status ok";
+      setStep(3);
+      document.getElementById("step3").classList.add("done");
+      document.getElementById("step3").classList.remove("active");
+      document.getElementById("step3").classList.add("done");
+
+      const box = document.getElementById("auditBox");
+      box.innerHTML =
+        "<div><b>稽核軌跡（Audit Trail）</b></div>" +
+        "<div><b>簽署時間：</b>" + escapeHtml(audit.time) + "</div>" +
+        "<div><b>簽署人：</b>" + escapeHtml(audit.signer) + "</div>" +
+        "<div><b>文件 SHA-256：</b>" + escapeHtml(audit.sha256) + "</div>" +
+        "<div><b>印章幾何編號：</b>" + escapeHtml(audit.stampId) + "</div>" +
+        "<div><b>幾何誤差：</b>" + audit.error.toFixed(4) + "（寬容度 " + tolerance.toFixed(2) + "）</div>" +
+        "<div><b>驗證狀態：</b>" + escapeHtml(audit.status) + "　" + escapeHtml(audit.how) + "</div>";
+
+      const base = originalName.replace(/\.pdf$/i, "");
+      signedFileName = base + "_已簽章.pdf";
+      document.getElementById("lineSignedName").textContent = signedFileName;
+      document.getElementById("lineSignedMeta").textContent = audit.signer + "　" + audit.time;
+      document.getElementById("doneSection").classList.remove("hidden");
+      document.getElementById("doneSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      window.__signedReady = true;
+      window.__lastAudit = audit;
+    } catch (e) {
+      console.error(e);
+      stampStatus.textContent = "產生簽章檔時發生問題，請再試一次。";
+      stampStatus.className = "status bad";
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function makeSignedPdf(srcBytes, sealCanvas, audit) {
+    if (!window.PDFLib) throw new Error("pdf-lib missing");
+    const pdf = await PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true });
+    const pages = pdf.getPages();
+    const page = pages[pages.length - 1];
+    const { width, height } = page.getSize();
+    const png = await canvasToPngBytes(sealCanvas);
+    const img = await pdf.embedPng(png);
+    let sealW = Math.min(120, width * 0.28);
+    let sealH = sealW * (sealCanvas.height / sealCanvas.width);
+    let sx = width - sealW - 36;
+    let sy = 36;
+    if (sourceKind === "sample") {
+      // 範例同意書：把印章放進右下角的「蓋章處」虛線框內
+      sealH = 128;
+      sealW = sealH * (sealCanvas.width / sealCanvas.height);
+      sx = 352;
+      sy = 66;
+    }
+    page.drawImage(img, { x: sx, y: sy, width: sealW, height: sealH });
+
+    const auditPng = await renderAuditPage(audit, originalName);
+    const aimg = await pdf.embedPng(auditPng);
+    const ap = pdf.addPage([595.28, 841.89]);
+    ap.drawImage(aimg, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    return await pdf.save();
+  }
+
+  async function renderAuditPage(audit, docName) {
+    const c = document.createElement("canvas");
+    c.width = 1240; c.height = 1754;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fffdf8";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = "#c3272b";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(40, 40, c.width - 80, c.height - 80);
+    ctx.fillStyle = "#8e1b1f";
+    ctx.textAlign = "center";
+    ctx.font = "700 64px 'Noto Serif TC', serif";
+    ctx.fillText("電子簽章稽核軌跡", c.width / 2, 160);
+    ctx.fillStyle = "#6b5a48";
+    ctx.font = "32px 'Noto Sans TC', sans-serif";
+    ctx.fillText("Audit Trail", c.width / 2, 220);
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#2b2118";
+    ctx.font = "36px 'Noto Sans TC', sans-serif";
+    const rows = [
+      ["文件名稱", docName],
+      ["簽署人", audit.signer],
+      ["簽署時間", audit.time],
+      ["驗證狀態", audit.status],
+      ["辨識方式", audit.how],
+      ["印章幾何編號", audit.stampId],
+      ["幾何誤差", audit.error.toFixed(4)],
+      ["文件 SHA-256", audit.sha256]
+    ];
+    let y = 320;
+    for (const [k, v] of rows) {
+      ctx.fillStyle = "#8e1b1f";
+      ctx.font = "700 34px 'Noto Sans TC', sans-serif";
+      ctx.fillText(k, 100, y);
+      ctx.fillStyle = "#2b2118";
+      ctx.font = "32px 'Noto Sans TC', sans-serif";
+      const text = String(v);
+      if (text.length > 40) {
+        ctx.fillText(text.slice(0, 32), 100, y + 50);
+        ctx.fillText(text.slice(32), 100, y + 96);
+        y += 170;
+      } else {
+        ctx.fillText(text, 100, y + 52);
+        y += 130;
+      }
+    }
+    ctx.fillStyle = "#6b5a48";
+    ctx.font = "28px 'Noto Sans TC', sans-serif";
+    ctx.fillText("SHA-256 是簽署前原始文件的指紋，可用來確認文件之後有沒有被改過。", 100, 1620);
+    return canvasToPngBytes(c);
+  }
+
+  function downloadSigned() {
+    if (!signedPdfBytes) return;
+    const blob = new Blob([signedPdfBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = signedFileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    document.getElementById("downloadHint").textContent = "已開始下載：" + signedFileName;
+  }
+
+  async function simulateStamp() {
+    if (signed && mode !== "enroll") return;
+    setStep(2);
+    const rect = pad.getBoundingClientRect();
+    // 將 mm 座標旋轉並縮放到紅框內，證明辨識與旋轉、大小無關
+    const angle = 28 * Math.PI / 180;
+    const scale = Math.min(rect.width, rect.height) / 52;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const mapped = STAMP_POINTS_MM.map(([x, y]) => {
+      const xr = x * Math.cos(angle) - y * Math.sin(angle);
+      const yr = x * Math.sin(angle) + y * Math.cos(angle);
+      return [cx + xr * scale, cy - yr * scale];
+    });
+    padLabel.style.opacity = "0.15";
+    for (let i = 0; i < mapped.length; i++) {
+      await wait(160);
+      const d = document.createElement("div");
+      d.className = "touchdot";
+      d.style.left = (mapped[i][0] - rect.left) + "px";
+      d.style.top = (mapped[i][1] - rect.top) + "px";
+      pad.appendChild(d);
+    }
+    await wait(220);
+    const ratios = pairwiseRatios(mapped);
+    if (mode === "enroll") {
+      await onFourPoints(mapped);
+      padLabel.style.opacity = "1";
+      return;
+    }
+    const enrolled = currentEnrollment();
+    const err = l2(ratios, enrolled.ratios);
+    // 模擬使用預設 stamp_v1 幾何。若使用者配對了別的印章，模擬仍蓋下預設印章，可能對不上。
+    if (err <= tolerance) {
+      await completeSigning(ratios, err, "模擬實體印章蓋下");
+    } else {
+      // 示範按鈕應能走完流程：若目前配對的不是預設幾何，改以預設印章示範並提示
+      stampStatus.textContent = "模擬的是預設 stamp_v1 印章，和目前配對的印章不同（誤差 " + err.toFixed(3) + "）。";
+      stampStatus.className = "status bad";
+      pad.classList.add("bad");
+    }
+    padLabel.style.opacity = "1";
+  }
+
+  function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  function resetSigning() {
+    signed = false;
+    signedPdfBytes = null;
+    window.__signedReady = false;
+    clearDots();
+    pad.classList.remove("ok", "bad");
+    padLabel.style.opacity = "1";
+    padLabel.innerHTML = "請把實體印章<br>壓在紅框內";
+    stampStatus.textContent = "等待印章壓下…";
+    stampStatus.className = "status";
+    document.getElementById("doneSection").classList.add("hidden");
+    setStep(1);
+    if (sourceKind === "sample") drawSampleDocument();
+    else if (uploadedPreview) docCtx.drawImage(uploadedPreview, 0, 0, docCanvas.width, docCanvas.height);
+    else drawUploadedPlaceholder(originalName);
+  }
+
+  // events
+  pad.addEventListener("touchstart", (e) => { e.preventDefault(); setStep(signed ? 3 : 2); handleTouches(e); }, { passive: false });
+  pad.addEventListener("touchmove", (e) => { e.preventDefault(); handleTouches(e); }, { passive: false });
+  pad.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    if (e.touches.length === 0 && !signed) {
+      setTimeout(() => { if (!signed && mode !== "enroll") clearDots(); }, 400);
+    }
+  }, { passive: false });
+  pad.addEventListener("touchcancel", (e) => { e.preventDefault(); }, { passive: false });
+
+  tolSlider.addEventListener("input", () => {
+    tolerance = parseFloat(tolSlider.value);
+    tolVal.textContent = tolerance.toFixed(2);
+  });
+
+  document.getElementById("simBtn").addEventListener("click", () => { simulateStamp(); });
+
+  document.getElementById("enrollBtn").addEventListener("click", () => {
+    mode = "enroll";
+    signed = false;
+    document.getElementById("enrollBtn").textContent = "配對中…請壓印章";
+    stampStatus.textContent = "配對模式：請把實體印章或四根手指壓在紅框內。";
+    stampStatus.className = "status";
+    padLabel.innerHTML = "配對模式<br>請壓下印章";
+    setStep(2);
+    pad.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  document.getElementById("resetEnrollBtn").addEventListener("click", () => {
+    localStorage.removeItem(STORE_KEY);
+    signerName.value = "林阿嬤";
+    mode = "sign";
+    refreshEnrollInfo();
+    stampStatus.textContent = "已恢復預設印章（stamp_v1 四點）。";
+    stampStatus.className = "status ok";
+  });
+
+  signerName.addEventListener("change", () => {
+    const e = currentEnrollment();
+    e.name = (signerName.value || "林阿嬤").trim() || "林阿嬤";
+    if (e.source !== "default" || loadEnrollment()) saveEnrollment(e);
+    else {
+      // 記住姓名，即使仍用預設幾何
+      saveEnrollment({ name: e.name, ratios: DEFAULT_RATIOS, source: "default", pointsMm: STAMP_POINTS_MM });
+    }
+    refreshEnrollInfo();
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", downloadSigned);
+  document.getElementById("againBtn").addEventListener("click", resetSigning);
+
+  document.getElementById("useSample").addEventListener("click", async () => {
+    sourceKind = "sample";
+    originalName = "居家長照服務同意書.pdf";
+    uploadedPreview = null;
+    document.getElementById("lineFileName").textContent = originalName;
+    document.getElementById("docHint").textContent = "目前是內建範例：「居家長照服務同意書」。也可以上傳自己的 PDF。";
+    drawSampleDocument();
+    originalPdfBytes = await buildSamplePdf();
+    resetSigning();
+  });
+
+  document.getElementById("pdfInput").addEventListener("change", async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    try {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      // 確認是 PDF
+      const head = String.fromCharCode.apply(null, buf.slice(0, 5));
+      if (head !== "%PDF-") {
+        document.getElementById("docHint").textContent = "這個檔案不是 PDF，請重新選擇。";
+        return;
+      }
+      originalPdfBytes = buf;
+      originalName = file.name || "上傳文件.pdf";
+      sourceKind = "upload";
+      uploadedPreview = null;
+      document.getElementById("lineFileName").textContent = originalName;
+      document.getElementById("docHint").textContent = "已載入您上傳的 PDF：" + originalName;
+      drawUploadedPlaceholder(originalName);
+      resetSigning();
+      sourceKind = "upload";
+      drawUploadedPlaceholder(originalName);
+    } catch (e) {
+      document.getElementById("docHint").textContent = "讀取 PDF 失敗，請換一個檔案試試。";
+    }
+  });
+
+  // expose for tests
+  window.__stampApp = {
+    defaultRatios: DEFAULT_RATIOS,
+    pointsMm: STAMP_POINTS_MM,
+    pairwiseRatios,
+    simulateStamp,
+    getSignedBytes: () => signedPdfBytes,
+    isSigned: () => signed
+  };
+
+  drawSampleDocument();
+  refreshEnrollInfo();
+  setStep(1);
+  if (window.PDFLib) {
+    buildSamplePdf().then((b) => { originalPdfBytes = b; }).catch((e) => console.error(e));
+  } else {
+    document.getElementById("docHint").textContent = "PDF 元件沒有載入，請重新整理頁面。";
+  }
+})();
+</script>
+</body>
+</html>
