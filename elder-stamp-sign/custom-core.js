@@ -46,7 +46,8 @@
     if (!Array.isArray(arr)) return [];
     return arr.filter(p => p && typeof p.id === "string" && typeof p.name === "string" &&
       Array.isArray(p.sockets) && p.sockets.length === 4 && Array.isArray(p.fingerprint) &&
-      p.fingerprint.length === 6 && validStrokes(p.signature && p.signature.strokes));
+      p.fingerprint.length === 6 &&
+      (validStrokes(p.signature && p.signature.strokes) || (p.noSignature === true && !p.signature)));
   }
   function saveProfiles(arr) {
     global.localStorage.setItem(PROFILES_KEY, JSON.stringify(arr));
@@ -453,15 +454,18 @@
 
       const carved = k(M.difference([body].concat(cuts)));
 
-      const top = topSignature(profile.signature.strokes);
+      const top = profile.signature && validStrokes(profile.signature.strokes) ? topSignature(profile.signature.strokes) : [];
       const polys = [];
       for (const s of top) {
         if (s.length === 1) polys.push(circlePoly(s[0].x, s[0].y, s[0].w / 2, 12));
         for (let i = 1; i < s.length; i++)
           polys.push(capsulePoly([s[i - 1].x, s[i - 1].y], [s[i].x, s[i].y], s[i - 1].w / 2, s[i].w / 2, 10));
       }
-      const relief = k(k(k(new C(polys)).extrude(1.5)).translate([0, 0, 53.7]));
-      let result = k(M.union(carved, relief));
+      let result = carved;
+      if (polys.length) {
+        const relief = k(k(k(new C(polys)).extrude(1.5)).translate([0, 0, 53.7]));
+        result = k(M.union(carved, relief));
+      }
       result = k(result.simplify(0.005));
       if (result.status() !== "NoError") throw new Error("3D 模型產生失敗：" + result.status());
       const parts = result.decompose();

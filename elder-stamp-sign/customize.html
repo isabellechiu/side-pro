@@ -87,6 +87,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <p class="hint">請先儲存，簽署頁面才會認得這顆印章。JSON 可以備份，或匯入另一支手機。</p>
 <div class="msg" id="msg3" role="status"></div>
 <div class="row"><a class="btn" href="index.html" id="goSign">前往簽署文件</a></div>
+<div class="row"><a class="btn" href="family.html" id="familyLink">家人管理：印章掛失停用與補發</a></div>
 </section>
 
 <section id="profilesSection">
@@ -197,7 +198,10 @@ $("name").addEventListener("input",()=>{
 });
 
 function knownRatios(excludeId){
- return S.allProfiles().filter(p=>p.id!==excludeId).map(p=>p.fingerprint);
+ const out=S.allProfiles().filter(p=>p.id!==excludeId).map(p=>p.fingerprint);
+ // 已停用（掛失）的印章點位也要避開，避免補發或新印章和遺失的印章太像。
+ try{const rv=JSON.parse(localStorage.getItem("elder-stamp-sign-revocations-v1")||"[]");if(Array.isArray(rv))for(const r of rv)if(r&&Array.isArray(r.fingerprint)&&r.fingerprint.length===6)out.push(r.fingerprint);}catch(_){}
+ return out;
 }
 function uid(){
  return "custom-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
@@ -254,7 +258,7 @@ function drawPreviews(){
  for(const c of [t,b]){c.fillStyle="#fff";c.fillRect(0,0,400,400);}
  const sc=7.6,cx=200,cy=190;
  const X=x=>cx+x*sc,Y=y=>cy-y*sc;
- const currentStrokes=draft?(saved?draft.signature.strokes:strokes):strokes;
+ const currentStrokes=draft?(saved?(draft.signature?draft.signature.strokes:[]):strokes):strokes;
  t.fillStyle="#dce9e5";t.strokeStyle="#286e70";t.lineWidth=3;
  t.beginPath();t.arc(cx,cy,22*sc,0,Math.PI*2);t.fill();t.stroke();
  t.fillStyle="#f1eee5";t.strokeStyle="#729a98";
@@ -344,6 +348,7 @@ function button(text,fn,cls){
  if(cls)b.className=cls;b.addEventListener("click",fn);return b;
 }
 function loadProfile(p){
+ if(!p.signature||!S.validStrokes(p.signature.strokes)){msg("msgList","這顆補發的印章沒有手寫簽名，請到「家人管理」下載 STL。","bad");return;}
  draft=JSON.parse(JSON.stringify(p));saved=true;built=null;
  strokes=draft.signature.strokes.map(s=>s.map(q=>({...q})));
  $("name").value=draft.name;
@@ -360,7 +365,9 @@ function renderList(){
    const d=document.createElement("div");d.className="profile";
    const title=document.createElement("h3");title.textContent=p.name;d.appendChild(title);
    const c=document.createElement("canvas");c.width=600;c.height=240;
-   S.drawStrokes(c.getContext("2d"),p.signature.strokes,10,10,580,220,"#123b7a");d.appendChild(c);
+   if(p.signature&&S.validStrokes(p.signature.strokes))S.drawStrokes(c.getContext("2d"),p.signature.strokes,10,10,580,220,"#123b7a");
+   else{const cc=c.getContext("2d");cc.fillStyle="#6b5a48";cc.font="36px 'Noto Sans TC',sans-serif";cc.textAlign="center";cc.fillText("（姓名印章，沒有手寫簽名）",300,130);}
+   d.appendChild(c);
    const id=document.createElement("div");id.textContent=p.stampId;id.className="hint";d.appendChild(id);
    const row=document.createElement("div");row.className="row";
    row.appendChild(button("開啟",()=>loadProfile(p)));

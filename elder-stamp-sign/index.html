@@ -164,6 +164,24 @@
   select { font:inherit; font-size:24px; width:100%; min-height:60px; padding:8px 12px;
     border:3px solid var(--border); border-radius:12px; background:#fff; color:var(--ink); }
   #sealCanvas.handwritten { width:100%; max-width:380px; height:auto; }
+  .navlinks { max-width:720px; margin:12px auto 0; }
+  button.backup, a.backup { border-color:#1f4f8f; color:#1f4f8f; background:#fff; }
+  a.btn.backup { background:#fff; color:#1f4f8f; }
+  button.demo { border-color:#8a6d1f; color:#6b5316; background:#fff8e1; }
+  .demotag { display:inline-block; font-size:18px; font-weight:800; padding:2px 12px; border-radius:999px; background:#fff1c2; color:#6b5316; border:2px solid #d9b64a; margin-bottom:6px; }
+  #backupSection { border-color:#9db6d8; }
+  #backupSection h2 { color:#1f4f8f; }
+  #backupSigPad { width:100%; height:auto; aspect-ratio:3/2; display:block; background:#fff; border:3px dashed #7d95b8; border-radius:14px; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .bstep { font-size:22px; font-weight:800; margin:16px 0 6px; color:#1f4f8f; }
+  .msg { font-size:20px; font-weight:700; white-space:pre-wrap; word-break:break-word; margin-top:8px; }
+  .msg.bad { color:#9a3412; } .msg.good { color:var(--ok); }
+  .note { background:#fff6e0; border:2px solid #e2c27a; border-radius:12px; padding:10px 12px; font-size:18px; margin-top:10px; }
+  #revokedNotice { border:3px solid #9a3412; background:#fdf1ee; border-radius:14px; padding:12px; margin-top:12px; }
+  #revokedNotice p { font-weight:800; color:#9a3412; margin:0 0 6px; font-size:22px; }
+  .anom { border-top:2px solid var(--border); padding:8px 0; font-size:18px; }
+  .anom:first-child { border-top:0; }
+  .familycard { border:3px dashed #7d95b8; border-radius:14px; padding:12px; margin-top:12px; background:#f4f8fd; }
+  .familycard .req { background:#fff; border-radius:12px; padding:10px 12px; font-size:19px; word-break:break-all; }
 </style>
 </head>
 <body>
@@ -180,6 +198,7 @@
     <p>看完文件後，把實體印章壓在紅框內，就完成簽章。</p>
     <div class="row" style="max-width:720px;margin:12px auto 0;">
       <a class="btn" id="customizeLink" href="customize.html">製作我的客製手寫印章</a>
+      <a class="btn backup" id="familyLink" href="family.html">家人管理：印章掛失停用</a>
     </div>
   </header>
 
@@ -210,6 +229,16 @@
         <div class="padlabel" id="padLabel">請把實體印章<br>壓在紅框內</div>
       </div>
       <div class="status" id="stampStatus">等待印章壓下…</div>
+      <div id="revokedNotice" class="hidden" role="alert">
+        <p id="revokedNoticeText">這顆印章已掛失停用，請改用指紋簽名或新印章</p>
+        <div class="row">
+          <button type="button" class="primary" id="revokedBackupBtn">改用指紋簽名</button>
+          <a class="btn backup" href="family.html">家人管理：補發新印章</a>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="backup" id="backupOpenBtn">印章不在身邊？改用指紋簽名</button>
+      </div>
 
       <label class="sliderlbl" for="simSelect">示範要用哪一顆印章</label>
       <select id="simSelect"></select>
@@ -223,6 +252,8 @@
 
       <div class="kv" id="profileInfo" style="margin-top:12px;"></div>
       <div class="row"><a class="btn" href="customize.html">新增或管理客製印章</a></div>
+      <h3 style="font-size:22px;margin:16px 0 6px;">異常紀錄</h3>
+      <div class="kv" id="anomalyList"></div>
 
       <h2 style="margin-top:18px;">配對我的實體印章</h2>
       <p>如果您的印章點位和預設不同，請先輸入姓名，再按「開始配對」，然後把印章壓在紅框內一次。</p>
@@ -233,6 +264,50 @@
         <button type="button" id="resetEnrollBtn">清除手動配對</button>
       </div>
       <div class="kv" id="enrollInfo"></div>
+    </section>
+
+    <section class="card hidden" id="backupSection">
+      <h2>印章不在身邊？改用指紋簽名</h2>
+      <p>不用印章也可以簽：先用手指簽名，再用手機的指紋或臉部確認是本人。</p>
+
+      <div class="bstep">1. 選擇是誰要簽</div>
+      <select id="backupPerson" aria-label="選擇簽署人"></select>
+
+      <div class="bstep">2. 用手指簽名</div>
+      <canvas id="backupSigPad" width="900" height="600" aria-label="手指簽名區"></canvas>
+      <div class="row">
+        <button type="button" id="backupUndoBtn">復原上一筆</button>
+        <button type="button" id="backupClearBtn">清除重寫</button>
+        <button type="button" id="backupUseSavedBtn">使用我存好的簽名</button>
+      </div>
+
+      <div class="bstep">3. 用指紋或臉部確認</div>
+      <div class="row">
+        <button type="button" class="primary" id="backupVerifyBtn">用指紋或臉部確認並簽章</button>
+      </div>
+      <div class="msg" id="backupMsg" role="status"></div>
+      <div id="demoBox" class="hidden">
+        <div class="note" id="demoReason"></div>
+        <div class="row">
+          <button type="button" class="demo" id="backupDemoBtn">示範模式：略過指紋確認並簽章</button>
+        </div>
+        <p class="hint">示範模式只供展示流程，沒有確認本人身分，稽核紀錄會註明「示範模式」。</p>
+      </div>
+
+      <div class="bstep">或請家人幫忙</div>
+      <div class="row">
+        <button type="button" class="backup" id="familyReqBtn">請家人遠端確認</button>
+      </div>
+      <div class="familycard hidden" id="familyCard">
+        <span class="demotag">示範</span>
+        <div class="req" id="familyReqText"></div>
+        <p class="hint">真正的遠端確認需要之後接上 LINE Bot 或雲端後端，把請求送到家人的 LINE。這裡只模擬家人按下同意。</p>
+        <div class="row">
+          <button type="button" class="primary" id="familyApproveBtn">模擬家人同意</button>
+          <button type="button" id="familyCancelBtn">取消</button>
+        </div>
+      </div>
+      <div class="row"><button type="button" id="backupCloseBtn">回到用印章簽章</button></div>
     </section>
 
     <section class="card hidden" id="doneSection">
@@ -266,6 +341,7 @@
 
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="custom-core.js"></script>
+<script src="lost-stamp.js"></script>
 <script>
 (function () {
   "use strict";
@@ -368,7 +444,7 @@
     for (const p of list) {
       const o = document.createElement("option");
       o.value = p.id;
-      o.textContent = p.name + "（" + p.label + "）";
+      o.textContent = p.name + "（" + p.label + (StampLost.isRevoked(p.id) ? "・已停用" : "") + "）";
       sel.appendChild(o);
     }
     const wanted = new URLSearchParams(location.search).get("profile");
@@ -391,7 +467,7 @@
     head.appendChild(b); info.appendChild(head);
     for (const p of list) {
       const d = document.createElement("div");
-      d.textContent = p.name + "　" + p.label + "　" + geometricId(p.fingerprint);
+      d.textContent = p.name + "　" + p.label + "　" + geometricId(p.fingerprint) + (StampLost.isRevoked(p.id) ? "　【已停用】" : "");
       info.appendChild(d);
     }
   }
@@ -796,12 +872,50 @@
     }
     const match = bestMatch(ratios);
     const err = match.error;
-    if (err <= tolerance) {
+    const verdict = StampLost.classify(ratios, tolerance);
+    if (verdict.revoked) {
+      rejectRevoked(verdict, "實體印章");
+    } else if (err <= tolerance) {
       await completeSigning(ratios, err, "實體印章辨識通過", match.profile);
     } else {
       pad.classList.add("bad");
       stampStatus.textContent = "這組點位和已配對的印章不同（誤差 " + err.toFixed(3) + "）。請再壓一次，或先做配對。";
       stampStatus.className = "status bad";
+    }
+  }
+
+  const REVOKED_MSG = "這顆印章已掛失停用，請改用指紋簽名或新印章";
+  function rejectRevoked(verdict, how) {
+    const p = verdict.profile;
+    StampLost.logRejected(p, verdict.error, how);
+    pad.classList.remove("ok");
+    pad.classList.add("bad");
+    padLabel.innerHTML = "印章已停用";
+    stampStatus.textContent = REVOKED_MSG;
+    stampStatus.className = "status bad";
+    document.getElementById("revokedNoticeText").textContent = REVOKED_MSG;
+    document.getElementById("revokedNotice").classList.remove("hidden");
+    renderAnomalies();
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) {}
+    const sel = document.getElementById("backupPerson");
+    if ([...sel.options].some(o => o.value === p.id)) sel.value = p.id;
+  }
+
+  function renderAnomalies() {
+    const box = document.getElementById("anomalyList");
+    box.textContent = "";
+    const list = StampLost.anomalies();
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.textContent = "目前沒有異常紀錄。";
+      box.appendChild(d);
+      return;
+    }
+    for (const a of list.slice(0, 20)) {
+      const d = document.createElement("div");
+      d.className = "anom";
+      d.textContent = a.time + "　" + a.name + "　" + a.stampId + "　" + a.result;
+      box.appendChild(d);
     }
   }
 
@@ -847,7 +961,7 @@
       if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
       const profile = selectedProfile || bestMatch(ratios).profile;
       const name = (profile.name || "林阿嬤").trim() || "林阿嬤";
-      const handwritten = profile.kind === "custom";
+      const handwritten = profile.kind === "custom" && !!(profile.signature && StampCustom.validStrokes(profile.signature.strokes));
       const when = taipeiShort();
       const whenFull = taipeiNow();
       const seal = handwritten ? StampCustom.renderSignatureCard(profile, when) : drawSealWithDate(name, when);
@@ -874,6 +988,7 @@
         strokes: handwritten ? profile.signature.strokes : null,
         status: "驗證通過",
         how: how,
+        method: "實體印章",
         ratios: ratios
       };
       lastAudit = audit;
@@ -903,6 +1018,7 @@
         "<div><b>印章類型：</b>" + (audit.handwritten ? "客製手寫簽名" : "姓名印章") + "</div>" +
         "<div><b>印章幾何指紋：</b>" + audit.fingerprint.map(r => r.toFixed(3)).join("、") + "</div>" +
         "<div><b>幾何誤差：</b>" + audit.error.toFixed(4) + "（寬容度 " + tolerance.toFixed(2) + "）</div>" +
+        "<div><b>簽署方式：</b>" + escapeHtml(audit.method || "實體印章") + "</div>" +
         "<div><b>驗證狀態：</b>" + escapeHtml(audit.status) + "　" + escapeHtml(audit.how) + "</div>";
 
       const base = originalName.replace(/\.pdf$/i, "");
@@ -1005,6 +1121,41 @@
     return await pdf.save();
   }
 
+  function auditRows(audit, docName) {
+    const method = audit.method || "實體印章";
+    if (method === "實體印章") {
+      return [
+        ["文件名稱", docName],
+        ["簽署人", audit.signer],
+        ["簽署時間", audit.time],
+        ["簽署方式", "實體印章"],
+        ["驗證狀態", audit.status],
+        ["辨識方式", audit.how],
+        ["印章幾何編號", audit.stampId],
+        ["印章類型", audit.handwritten ? "客製手寫簽名" : "姓名印章"],
+        ["印章幾何指紋", audit.fingerprint.map(r => r.toFixed(3)).join(" / ")],
+        ["幾何誤差", audit.error.toFixed(4)],
+        ["文件 SHA-256", audit.sha256]
+      ];
+    }
+    const rows = [
+      ["文件名稱", docName],
+      ["簽署人", audit.signer],
+      ["簽署時間", audit.time],
+      ["簽署方式", method],
+      ["驗證狀態", audit.status]
+    ];
+    if (method === "指紋＋手寫" || method === "示範模式") {
+      rows.push(["簽名來源", audit.signatureSource || "當場手寫"]);
+      rows.push(["通行金鑰編號", audit.credentialId || "無（未使用通行金鑰）"]);
+      rows.push(["通行金鑰驗證結果", audit.assertionResult || ""]);
+    } else if (method === "家屬代為確認") {
+      rows.push(["家人確認", audit.assertionResult || ""]);
+    }
+    rows.push(["文件 SHA-256", audit.sha256]);
+    return rows;
+  }
+
   async function renderAuditPage(audit, docName) {
     const c = document.createElement("canvas");
     c.width = 1240; c.height = 1754;
@@ -1023,40 +1174,52 @@
     ctx.fillText("Audit Trail", c.width / 2, 220);
 
     ctx.textAlign = "left";
-    ctx.fillStyle = "#2b2118";
-    ctx.font = "36px 'Noto Sans TC', sans-serif";
-    const rows = [
-      ["文件名稱", docName],
-      ["簽署人", audit.signer],
-      ["簽署時間", audit.time],
-      ["驗證狀態", audit.status],
-      ["辨識方式", audit.how],
-      ["印章幾何編號", audit.stampId],
-      ["印章類型", audit.handwritten ? "客製手寫簽名" : "姓名印章"],
-      ["印章幾何指紋", audit.fingerprint.map(r => r.toFixed(3)).join(" / ")],
-      ["幾何誤差", audit.error.toFixed(4)],
-      ["文件 SHA-256", audit.sha256]
-    ];
-    let y = 320;
-    for (const [k, v] of rows) {
-      ctx.fillStyle = "#8e1b1f";
-      ctx.font = "700 34px 'Noto Sans TC', sans-serif";
-      ctx.fillText(k, 100, y);
-      ctx.fillStyle = "#2b2118";
-      ctx.font = "32px 'Noto Sans TC', sans-serif";
-      const text = String(v);
-      if (text.length > 40) {
-        ctx.fillText(text.slice(0, 32), 100, y + 50);
-        ctx.fillText(text.slice(32), 100, y + 96);
-        y += 170;
-      } else {
-        ctx.fillText(text, 100, y + 52);
-        y += 112;
+    const rows = auditRows(audit, docName);
+    const maxW = c.width - 200;
+    function wrap(text, font) {
+      ctx.font = font;
+      const out = [];
+      let line = "";
+      for (const ch of String(text)) {
+        if (line && ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; }
+        else line += ch;
       }
+      if (line) out.push(line);
+      return out.length ? out : [""];
+    }
+    // 先計算需要的高度，內容太多時縮小字級，避免超出頁面。
+    let scale = 1;
+    let layout = [];
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const lf = "700 " + Math.round(34 * scale) + "px 'Noto Sans TC', sans-serif";
+      const vf = Math.round(32 * scale) + "px 'Noto Sans TC', sans-serif";
+      layout = rows.map(([k, v]) => ({ k, lines: wrap(v, vf) }));
+      const need = layout.reduce((a, r) => a + 46 * scale + r.lines.length * 44 * scale + 22 * scale, 0);
+      if (320 + need <= 1580) break;
+      scale *= 0.9;
+    }
+    let y = 320;
+    for (const r of layout) {
+      ctx.fillStyle = "#8e1b1f";
+      ctx.font = "700 " + Math.round(34 * scale) + "px 'Noto Sans TC', sans-serif";
+      ctx.fillText(r.k, 100, y);
+      y += 46 * scale;
+      ctx.fillStyle = "#2b2118";
+      ctx.font = Math.round(32 * scale) + "px 'Noto Sans TC', sans-serif";
+      for (const line of r.lines) {
+        ctx.fillText(line, 100, y);
+        y += 44 * scale;
+      }
+      y += 22 * scale;
     }
     ctx.fillStyle = "#6b5a48";
     ctx.font = "28px 'Noto Sans TC', sans-serif";
     ctx.fillText("SHA-256 是簽署前原始文件的指紋，可用來確認文件之後有沒有被改過。", 100, 1620);
+    if ((audit.method || "實體印章") === "示範模式") {
+      ctx.fillStyle = "#9a3412";
+      ctx.font = "700 28px 'Noto Sans TC', sans-serif";
+      ctx.fillText("示範模式：這次簽署沒有經過指紋或臉部確認本人身分。", 100, 1666);
+    }
     return canvasToPngBytes(c);
   }
 
@@ -1111,7 +1274,10 @@
         return;
       }
       const match = bestMatch(ratios);
-      if (match.error <= tolerance) {
+      const verdict = StampLost.classify(ratios, tolerance);
+      if (verdict.revoked) {
+        rejectRevoked(verdict, "模擬實體印章蓋下");
+      } else if (match.error <= tolerance) {
         await completeSigning(ratios, match.error, "模擬實體印章蓋下", match.profile);
       } else {
         stampStatus.textContent = "模擬的印章沒有通過辨識（誤差 " + match.error.toFixed(3) + "）。";
@@ -1135,6 +1301,7 @@
     padLabel.style.opacity = "1";
     padLabel.innerHTML = "請把實體印章<br>壓在紅框內";
     stampStatus.textContent = "等待印章壓下…";
+    document.getElementById("revokedNotice").classList.add("hidden");
     stampStatus.className = "status";
     document.getElementById("doneSection").classList.add("hidden");
     setStep(1);
@@ -1197,7 +1364,7 @@
   });
 
   document.getElementById("downloadBtn").addEventListener("click", downloadSigned);
-  document.getElementById("againBtn").addEventListener("click", resetSigning);
+  document.getElementById("againBtn").addEventListener("click", () => { resetSigning(); bStrokes = []; bUsedSaved = false; bRedraw(); bMsg("", ""); });
 
   document.getElementById("useSample").addEventListener("click", async () => {
     sourceKind = "sample";
@@ -1236,6 +1403,417 @@
     }
   });
 
+  /* ================= 備援簽署：指紋確認＋手寫簽名 ================= */
+  const backupSection = document.getElementById("backupSection");
+  const backupPerson = document.getElementById("backupPerson");
+  const backupMsg = document.getElementById("backupMsg");
+  const bCanvas = document.getElementById("backupSigPad");
+  const bCtx = bCanvas.getContext("2d");
+  let bStrokes = [], bActive = null, bLastTime = 0, bUsedSaved = false, backupBusy = false;
+
+  function bMsg(text, type) { backupMsg.textContent = text; backupMsg.className = "msg " + (type || ""); }
+  function refreshBackupPeople() {
+    if (!backupPerson) return;
+    const prev = backupPerson.value;
+    const list = StampLost.listStamps();
+    backupPerson.textContent = "";
+    for (const p of list) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.name + "（" + p.label + (StampLost.isRevoked(p.id) ? "・印章已停用" : "") + "）";
+      backupPerson.appendChild(o);
+    }
+    if ([...backupPerson.options].some(o => o.value === prev)) backupPerson.value = prev;
+    else {
+      const sim = document.getElementById("simSelect").value;
+      if ([...backupPerson.options].some(o => o.value === sim)) backupPerson.value = sim;
+    }
+    updateSavedBtn();
+  }
+  function selectedBackupProfile() {
+    const list = StampLost.listStamps();
+    return list.find(p => p.id === backupPerson.value) || list[0];
+  }
+  function updateSavedBtn() {
+    const p = selectedBackupProfile();
+    document.getElementById("backupUseSavedBtn").disabled = !(p && p.hasSignature);
+  }
+
+  function bRedraw() {
+    bCtx.fillStyle = "#fff"; bCtx.fillRect(0, 0, bCanvas.width, bCanvas.height);
+    bCtx.strokeStyle = "#eadfcb"; bCtx.lineWidth = 2; bCtx.setLineDash([12, 10]);
+    bCtx.beginPath(); bCtx.moveTo(50, 450); bCtx.lineTo(850, 450); bCtx.stroke(); bCtx.setLineDash([]);
+    bCtx.strokeStyle = "#123b7a"; bCtx.fillStyle = "#123b7a"; bCtx.lineCap = "round"; bCtx.lineJoin = "round";
+    for (const s of bStrokes) {
+      for (let i = 0; i < s.length; i++) {
+        const a = s[Math.max(0, i - 1)], b = s[i];
+        bCtx.beginPath(); bCtx.lineWidth = (a.w + b.w) / 2 * 600;
+        bCtx.moveTo(a.x * 600, a.y * 600); bCtx.lineTo(b.x * 600, b.y * 600); bCtx.stroke();
+        bCtx.beginPath(); bCtx.arc(b.x * 600, b.y * 600, b.w * 600 / 2, 0, Math.PI * 2); bCtx.fill();
+      }
+    }
+    if (!bStrokes.length) {
+      bCtx.fillStyle = "#9a8b78"; bCtx.font = "48px 'Noto Sans TC',sans-serif"; bCtx.textAlign = "center";
+      bCtx.fillText("請在這裡用手指簽名", 450, 300);
+    }
+  }
+  function bPoint(e) {
+    const r = bCanvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1.5, (e.clientX - r.left) / r.width * 1.5)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+    };
+  }
+  function bWidthFor(e, prev, p, dt) {
+    if (e.pointerType === "pen" && e.pressure > 0) return 0.008 + 0.026 * Math.max(0, Math.min(1, e.pressure));
+    const speed = prev ? Math.hypot((p.x - prev.x) * 600, (p.y - prev.y) * 600) / Math.max(1, dt) : 0;
+    return Math.max(0.010, Math.min(0.028, 0.028 - speed * 0.009));
+  }
+  bCanvas.addEventListener("pointerdown", e => {
+    if (bActive !== null) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    bActive = e.pointerId;
+    try { bCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+    const p = bPoint(e);
+    bStrokes.push([{ x: p.x, y: p.y, w: bWidthFor(e, null, p, 16) }]);
+    bLastTime = e.timeStamp;
+    bUsedSaved = false;
+    bRedraw();
+  });
+  function bAddMove(e) {
+    const s = bStrokes[bStrokes.length - 1]; if (!s) return;
+    const prev = s[s.length - 1], p = bPoint(e);
+    if (Math.hypot(p.x - prev.x, p.y - prev.y) < 0.002) return;
+    const target = bWidthFor(e, prev, p, e.timeStamp - bLastTime);
+    bLastTime = e.timeStamp;
+    s.push({ x: p.x, y: p.y, w: prev.w * 0.65 + target * 0.35 });
+  }
+  bCanvas.addEventListener("pointermove", e => {
+    if (e.pointerId !== bActive) return;
+    e.preventDefault();
+    const events = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+    if (events.length) events.forEach(bAddMove); else bAddMove(e);
+    bRedraw();
+  });
+  function bEnd(e) { if (e.pointerId !== bActive) return; bActive = null; bRedraw(); }
+  bCanvas.addEventListener("pointerup", bEnd);
+  bCanvas.addEventListener("pointercancel", bEnd);
+  bCanvas.addEventListener("lostpointercapture", bEnd);
+
+  function bCopy() { return bStrokes.map(s => s.map(p => ({ x: +p.x.toFixed(4), y: +p.y.toFixed(4), w: +p.w.toFixed(4) }))); }
+  function bLength() {
+    return bStrokes.reduce((sum, s) => sum + s.reduce((a, p, i) => i ? a + Math.hypot(p.x - s[i - 1].x, p.y - s[i - 1].y) : a, 0), 0);
+  }
+  function bHasSignature() { return bStrokes.length > 0 && bLength() >= 0.03; }
+
+  document.getElementById("backupUndoBtn").addEventListener("click", () => { bStrokes.pop(); bUsedSaved = false; bRedraw(); });
+  document.getElementById("backupClearBtn").addEventListener("click", () => { bStrokes = []; bUsedSaved = false; bRedraw(); });
+  document.getElementById("backupUseSavedBtn").addEventListener("click", () => {
+    const p = selectedBackupProfile();
+    if (!p || !p.hasSignature) return;
+    bStrokes = JSON.parse(JSON.stringify(p.signature.strokes));
+    bUsedSaved = true;
+    bRedraw();
+    bMsg("已帶入「" + p.name + "」製作印章時存好的簽名。", "good");
+  });
+  backupPerson.addEventListener("change", () => { updateSavedBtn(); bMsg("", ""); document.getElementById("familyCard").classList.add("hidden"); });
+
+  function openBackup() {
+    if (signed) return;
+    refreshBackupPeople();
+    backupSection.classList.remove("hidden");
+    bRedraw();
+    checkPlatformAuthenticator();
+    backupSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.getElementById("backupOpenBtn").addEventListener("click", openBackup);
+  document.getElementById("revokedBackupBtn").addEventListener("click", openBackup);
+  document.getElementById("backupCloseBtn").addEventListener("click", () => {
+    backupSection.classList.add("hidden");
+    document.getElementById("stampSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ---------- WebAuthn ---------- */
+  let platformAvailable = null;
+  async function checkPlatformAuthenticator() {
+    const demoBox = document.getElementById("demoBox");
+    let reason = "";
+    if (!window.isSecureContext) reason = "這個頁面不是安全連線（需要 https），無法使用手機的指紋或臉部確認。";
+    else if (!window.PublicKeyCredential || !navigator.credentials) reason = "這個瀏覽器不支援指紋或臉部確認（WebAuthn）。";
+    else {
+      try {
+        platformAvailable = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      } catch (e) { platformAvailable = false; }
+      if (!platformAvailable) reason = "這台裝置沒有可用的指紋或臉部確認（例如電腦或沒有設定螢幕鎖的手機）。";
+    }
+    if (reason) {
+      document.getElementById("demoReason").textContent = reason + " 可以改用下方的「示範模式」完成流程。";
+      demoBox.classList.remove("hidden");
+      document.getElementById("backupVerifyBtn").disabled = true;
+    } else {
+      demoBox.classList.add("hidden");
+      document.getElementById("backupVerifyBtn").disabled = false;
+    }
+    return !reason;
+  }
+
+  function randomBytes(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+  function hexToBytes(hex) {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+  function shortId(id) { return id.length > 18 ? id.slice(0, 10) + "…" + id.slice(-6) : id; }
+
+  async function registerPasskey(profile) {
+    const userId = new TextEncoder().encode(profile.id).slice(0, 64);
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: randomBytes(32),
+        rp: { name: "電容印章簽章" },
+        user: { id: userId, name: profile.name, displayName: profile.name },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
+        timeout: 90000,
+        attestation: "none"
+      }
+    });
+    if (!cred) throw new Error("沒有完成設定。");
+    const resp = cred.response;
+    let spki = null, alg = null;
+    try { const k = resp.getPublicKey && resp.getPublicKey(); if (k) spki = StampLost.b64u(k); } catch (e) {}
+    try { alg = resp.getPublicKeyAlgorithm ? resp.getPublicKeyAlgorithm() : null; } catch (e) {}
+    const rec = {
+      credentialId: StampLost.b64u(cred.rawId),
+      publicKeySpki: spki,
+      alg: alg,
+      transports: resp.getTransports ? resp.getTransports() : [],
+      registeredAt: StampLost.taipeiNow()
+    };
+    StampLost.savePasskey(profile.id, rec);
+    return rec;
+  }
+
+  function derToRaw(sig) {
+    // ECDSA DER 簽章轉成 WebCrypto 需要的 r||s（各 32 bytes）
+    let o = 0;
+    if (sig[o++] !== 0x30) throw new Error("簽章格式不正確");
+    let len = sig[o++];
+    if (len & 0x80) o += len & 0x7f;
+    const readInt = () => {
+      if (sig[o++] !== 0x02) throw new Error("簽章格式不正確");
+      const l = sig[o++];
+      let v = sig.slice(o, o + l); o += l;
+      while (v.length > 32 && v[0] === 0) v = v.slice(1);
+      const out = new Uint8Array(32); out.set(v, 32 - v.length);
+      return out;
+    };
+    const r = readInt(), s = readInt();
+    const raw = new Uint8Array(64); raw.set(r, 0); raw.set(s, 32);
+    return raw;
+  }
+
+  async function assertPasskey(profile, rec, docHashHex) {
+    const challenge = hexToBytes(docHashHex);
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [{ type: "public-key", id: StampLost.fromB64u(rec.credentialId) }],
+        userVerification: "required",
+        timeout: 90000
+      }
+    });
+    if (!assertion) return { ok: false, detail: "沒有完成確認" };
+    const r = assertion.response;
+    const client = JSON.parse(new TextDecoder().decode(r.clientDataJSON));
+    const problems = [];
+    if (client.type !== "webauthn.get") problems.push("類型不符");
+    if (client.challenge !== StampLost.b64u(challenge)) problems.push("挑戰值與文件 SHA-256 不符");
+    if (client.origin !== location.origin) problems.push("來源不符");
+    const authData = new Uint8Array(r.authenticatorData);
+    const flags = authData[32];
+    const up = !!(flags & 0x01), uv = !!(flags & 0x04);
+    if (!up) problems.push("沒有使用者在場確認");
+    if (!uv) problems.push("沒有完成指紋或臉部驗證");
+    const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.hostname)));
+    if (!rpHash.every((b, i) => b === authData[i])) problems.push("網站識別不符");
+    const gotId = StampLost.b64u(assertion.rawId);
+    if (gotId !== rec.credentialId) problems.push("通行金鑰不符");
+    let sigCheck = "未檢查（沒有保存公鑰）";
+    if (rec.publicKeySpki) {
+      try {
+        const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", r.clientDataJSON));
+        const signed = new Uint8Array(authData.length + clientHash.length);
+        signed.set(authData, 0); signed.set(clientHash, authData.length);
+        const key = await crypto.subtle.importKey("spki", StampLost.fromB64u(rec.publicKeySpki), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        const good = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, derToRaw(new Uint8Array(r.signature)), signed);
+        sigCheck = good ? "簽章驗證通過" : "簽章驗證失敗";
+        if (!good) problems.push("簽章驗證失敗");
+      } catch (e) {
+        sigCheck = "無法檢查簽章（" + (rec.alg === -257 ? "非 ES256 金鑰" : "格式不支援") + "）";
+      }
+    }
+    return {
+      ok: problems.length === 0,
+      credentialId: gotId,
+      uv, up,
+      detail: problems.length ? problems.join("、") : "通過：挑戰值＝文件 SHA-256，已完成指紋或臉部驗證，" + sigCheck
+    };
+  }
+
+  async function backupWithPasskey() {
+    if (signed || backupBusy) return;
+    if (!bHasSignature()) { bMsg("請先在上面的白框內用手指簽名。", "bad"); return; }
+    const profile = selectedBackupProfile();
+    backupBusy = true;
+    try {
+      if (!(await checkPlatformAuthenticator())) { bMsg("這台裝置無法使用指紋或臉部確認。", "bad"); return; }
+      let rec = StampLost.passkeyFor(profile.id);
+      if (!rec) {
+        bMsg("第一次使用：請依手機提示，用指紋或臉部為「" + profile.name + "」設定確認方式…", "");
+        rec = await registerPasskey(profile);
+      }
+      if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
+      const docHash = await sha256Hex(originalPdfBytes);
+      bMsg("請依手機提示，用指紋或臉部確認是本人…", "");
+      let result;
+      try {
+        result = await assertPasskey(profile, rec, docHash);
+      } catch (e) {
+        if (e && e.name === "NotAllowedError") { bMsg("沒有完成指紋或臉部確認，或已取消。可以再按一次。", "bad"); return; }
+        throw e;
+      }
+      if (!result.ok) { bMsg("指紋或臉部確認沒有通過：" + result.detail, "bad"); return; }
+      await completeBackupSigning(profile, bCopy(), {
+        method: "指紋＋手寫",
+        status: "驗證通過",
+        how: "手機指紋或臉部確認（WebAuthn 通行金鑰）",
+        credentialId: shortId(result.credentialId),
+        assertionResult: result.detail,
+        signatureSource: bUsedSaved ? "製作印章時存好的簽名" : "當場手寫"
+      });
+    } catch (e) {
+      console.warn(e);
+      if (e && (e.name === "NotAllowedError" || e.name === "NotSupportedError" || e.name === "SecurityError")) {
+        bMsg("沒有完成指紋或臉部確認（" + e.name + "）。可以再試一次，或使用示範模式。", "bad");
+        document.getElementById("demoBox").classList.remove("hidden");
+        document.getElementById("demoReason").textContent = "剛才無法完成指紋或臉部確認。可以改用「示範模式」展示流程。";
+        document.getElementById("backupVerifyBtn").disabled = e.name !== "NotAllowedError";
+      } else bMsg("確認時發生問題：" + (e && e.message ? e.message : e), "bad");
+    } finally { backupBusy = false; }
+  }
+  document.getElementById("backupVerifyBtn").addEventListener("click", backupWithPasskey);
+
+  document.getElementById("backupDemoBtn").addEventListener("click", async () => {
+    if (signed || backupBusy) return;
+    if (!bHasSignature()) { bMsg("請先在上面的白框內用手指簽名。", "bad"); return; }
+    backupBusy = true;
+    try {
+      await completeBackupSigning(selectedBackupProfile(), bCopy(), {
+        method: "示範模式",
+        status: "示範模式（未確認本人身分）",
+        how: "示範模式：略過指紋或臉部確認",
+        credentialId: "無（示範模式未使用通行金鑰）",
+        assertionResult: "未執行（示範模式）",
+        signatureSource: bUsedSaved ? "製作印章時存好的簽名" : "當場手寫"
+      });
+    } finally { backupBusy = false; }
+  });
+
+  document.getElementById("familyReqBtn").addEventListener("click", async () => {
+    if (signed) return;
+    if (!bHasSignature()) { bMsg("請先在上面的白框內用手指簽名，再請家人確認。", "bad"); return; }
+    const p = selectedBackupProfile();
+    if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
+    const h = await sha256Hex(originalPdfBytes);
+    document.getElementById("familyReqText").textContent =
+      "已建立給家人的確認請求（示範）：「" + p.name + "」想簽署「" + originalName + "」（文件 SHA-256 前 12 碼 " + h.slice(0, 12) + "）。等待家人同意…";
+    document.getElementById("familyCard").classList.remove("hidden");
+    bMsg("", "");
+  });
+  document.getElementById("familyCancelBtn").addEventListener("click", () => document.getElementById("familyCard").classList.add("hidden"));
+  document.getElementById("familyApproveBtn").addEventListener("click", async () => {
+    if (signed || backupBusy) return;
+    backupBusy = true;
+    try {
+      document.getElementById("familyCard").classList.add("hidden");
+      await completeBackupSigning(selectedBackupProfile(), bCopy(), {
+        method: "家屬代為確認",
+        status: "家屬代為確認（示範）",
+        how: "家人遠端確認（示範）",
+        assertionResult: "家人已同意（示範模擬，未實際傳送）　同意時間 " + taipeiNow(),
+        signatureSource: bUsedSaved ? "製作印章時存好的簽名" : "當場手寫"
+      });
+    } finally { backupBusy = false; }
+  });
+
+  async function completeBackupSigning(profile, strokes, info) {
+    if (signed) return;
+    busy = true;
+    try {
+      if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
+      const name = (profile.name || "林阿嬤").trim() || "林阿嬤";
+      const when = taipeiShort();
+      const whenFull = taipeiNow();
+      const cardProfile = { name, signature: { strokes } };
+      const seal = StampCustom.renderSignatureCard(cardProfile, when);
+      seal.dataset.handwritten = "1";
+      const sealView = document.getElementById("sealCanvas");
+      sealView.width = 900; sealView.height = 510;
+      sealView.classList.add("handwritten");
+      sealView.getContext("2d").clearRect(0, 0, 900, 510);
+      sealView.getContext("2d").drawImage(seal, 0, 0);
+      const docHash = await sha256Hex(originalPdfBytes);
+      const audit = {
+        time: whenFull, sha256: docHash, stampId: "（未使用實體印章）", signer: name,
+        profileId: profile.id, handwritten: true, shortTime: when, strokes,
+        status: info.status, how: info.how, method: info.method,
+        credentialId: info.credentialId, assertionResult: info.assertionResult,
+        signatureSource: info.signatureSource
+      };
+      lastAudit = audit;
+      signedPdfBytes = await makeSignedPdf(originalPdfBytes, seal, audit);
+      signed = true;
+      buzz(); playThud();
+      stampOverlayOnPreview(seal);
+      pad.classList.remove("bad"); pad.classList.add("ok");
+      padLabel.innerHTML = "簽章完成";
+      stampStatus.textContent = name + " 已用「" + info.method + "」完成簽章。";
+      stampStatus.className = "status ok";
+      document.getElementById("revokedNotice").classList.add("hidden");
+      backupSection.classList.add("hidden");
+      setStep(3);
+      document.getElementById("step3").classList.remove("active");
+      document.getElementById("step3").classList.add("done");
+      const box = document.getElementById("auditBox");
+      box.textContent = "";
+      const add = (k, v) => { const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = k + "："; d.appendChild(b); d.appendChild(document.createTextNode(v)); box.appendChild(d); };
+      const head = document.createElement("div"); const hb = document.createElement("b"); hb.textContent = "稽核軌跡（Audit Trail）"; head.appendChild(hb); box.appendChild(head);
+      add("簽署時間", audit.time);
+      add("簽署人", audit.signer);
+      add("簽署方式", audit.method);
+      add("驗證狀態", audit.status);
+      if (audit.method !== "家屬代為確認") {
+        add("通行金鑰編號", audit.credentialId);
+        add("通行金鑰驗證結果", audit.assertionResult);
+      } else add("家人確認", audit.assertionResult);
+      add("文件 SHA-256", audit.sha256);
+      const base = originalName.replace(/\.pdf$/i, "");
+      signedFileName = base + "_已簽章.pdf";
+      document.getElementById("lineSignedName").textContent = signedFileName;
+      document.getElementById("lineSignedMeta").textContent = audit.signer + "　" + audit.time;
+      document.getElementById("doneSection").classList.remove("hidden");
+      document.getElementById("doneSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      window.__signedReady = true;
+      window.__lastAudit = audit;
+    } catch (e) {
+      console.error(e);
+      bMsg("產生簽章檔時發生問題，請再試一次。", "bad");
+      backupSection.classList.remove("hidden");
+    } finally { busy = false; }
+  }
+
   // expose for tests
   window.__stampApp = {
     defaultRatios: DEFAULT_RATIOS,
@@ -1245,15 +1823,18 @@
     getSignedBytes: () => signedPdfBytes,
     isSigned: () => signed,
     getProfiles: () => StampCustom.allProfiles(),
-    bestMatch
+    bestMatch,
+    backup: { strokes: () => bStrokes, open: openBackup, checkPlatform: checkPlatformAuthenticator }
   };
 
-  window.addEventListener("storage", refreshProfiles);
+  window.addEventListener("storage", () => { refreshProfiles(); renderAnomalies(); });
+  StampLost.store.subscribe(() => { refreshProfiles(); renderAnomalies(); refreshBackupPeople(); });
   window.addEventListener("pageshow", refreshProfiles);
 
   drawSampleDocument();
   refreshEnrollInfo();
   refreshProfiles();
+  renderAnomalies();
   setStep(1);
   if (window.PDFLib) {
     buildSamplePdf().then((b) => { originalPdfBytes = b; }).catch((e) => console.error(e));
