@@ -155,6 +155,15 @@
   .hidden { display: none !important; }
   footer { text-align: center; color: var(--muted); font-size: 16px; padding: 0 16px 30px; }
   .smallnote { font-size: 16px; color: var(--muted); }
+  a.btn {
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    text-decoration:none; flex:1 1 220px; font-size:24px; font-weight:700;
+    min-height:60px; padding:12px 18px; border-radius:16px;
+    border:3px solid var(--vermilion); background:var(--vermilion); color:#fff;
+  }
+  select { font:inherit; font-size:24px; width:100%; min-height:60px; padding:8px 12px;
+    border:3px solid var(--border); border-radius:12px; background:#fff; color:var(--ink); }
+  #sealCanvas.handwritten { width:100%; max-width:380px; height:auto; }
 </style>
 </head>
 <body>
@@ -169,6 +178,9 @@
   <header class="hero">
     <h1>電容印章簽章</h1>
     <p>看完文件後，把實體印章壓在紅框內，就完成簽章。</p>
+    <div class="row" style="max-width:720px;margin:12px auto 0;">
+      <a class="btn" id="customizeLink" href="customize.html">製作我的客製手寫印章</a>
+    </div>
   </header>
 
   <div class="steps" aria-label="步驟">
@@ -199,6 +211,8 @@
       </div>
       <div class="status" id="stampStatus">等待印章壓下…</div>
 
+      <label class="sliderlbl" for="simSelect">示範要用哪一顆印章</label>
+      <select id="simSelect"></select>
       <div class="row">
         <button type="button" class="primary" id="simBtn">模擬實體印章蓋下</button>
       </div>
@@ -207,20 +221,23 @@
       <label class="sliderlbl" for="tolSlider">辨識寬容度：<span id="tolVal">0.12</span>（數字越大越容易通過）</label>
       <input id="tolSlider" type="range" min="0.04" max="0.30" step="0.01" value="0.12">
 
+      <div class="kv" id="profileInfo" style="margin-top:12px;"></div>
+      <div class="row"><a class="btn" href="customize.html">新增或管理客製印章</a></div>
+
       <h2 style="margin-top:18px;">配對我的實體印章</h2>
       <p>如果您的印章點位和預設不同，請先輸入姓名，再按「開始配對」，然後把印章壓在紅框內一次。</p>
       <label class="sliderlbl" for="signerName">簽章姓名</label>
       <input id="signerName" type="text" value="林阿嬤" maxlength="8" autocomplete="off">
       <div class="row">
         <button type="button" id="enrollBtn">開始配對</button>
-        <button type="button" id="resetEnrollBtn">恢復預設印章</button>
+        <button type="button" id="resetEnrollBtn">清除手動配對</button>
       </div>
       <div class="kv" id="enrollInfo"></div>
     </section>
 
     <section class="card hidden" id="doneSection">
       <h2>3. 完成回傳</h2>
-      <p id="doneMsg">簽章完成。已把紅色印章蓋到文件上，並寫入稽核軌跡。</p>
+      <p id="doneMsg">簽章完成。已把簽名或印章蓋到文件上，並寫入稽核軌跡。</p>
       <div class="seal-preview"><canvas id="sealCanvas" width="360" height="360"></canvas></div>
       <div class="kv" id="auditBox"></div>
       <div class="row">
@@ -248,6 +265,7 @@
   <footer>原型僅供展示。正式使用前仍需確認簽署流程與保存方式。</footer>
 
 <script src="vendor/pdf-lib.min.js"></script>
+<script src="custom-core.js"></script>
 <script>
 (function () {
   "use strict";
@@ -331,6 +349,51 @@
 
   function saveEnrollment(obj) {
     localStorage.setItem(STORE_KEY, JSON.stringify(obj));
+  }
+
+  function bestMatch(ratios) {
+    let best = null;
+    for (const p of StampCustom.allProfiles()) {
+      const err = l2(ratios, p.fingerprint);
+      if (!best || err < best.error) best = { profile: p, error: err };
+    }
+    return best;
+  }
+
+  function refreshProfiles() {
+    const sel = document.getElementById("simSelect");
+    const previous = sel.value;
+    const list = StampCustom.allProfiles();
+    sel.textContent = "";
+    for (const p of list) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.name + "（" + p.label + "）";
+      sel.appendChild(o);
+    }
+    const wanted = new URLSearchParams(location.search).get("profile");
+    const ids = list.map(p => p.id);
+    if (ids.includes(previous)) sel.value = previous;
+    else if (ids.includes(wanted)) sel.value = wanted;
+    else {
+      let last = null;
+      try { last = localStorage.getItem("elder-stamp-sign-last-profile"); } catch (e) {}
+      const custom = list.filter(p => p.kind === "custom");
+      if (custom.some(p => p.id === last)) sel.value = last;
+      else if (custom.length) sel.value = custom[custom.length - 1].id;
+      else sel.value = list[list.length - 1].id;
+    }
+    const info = document.getElementById("profileInfo");
+    info.textContent = "";
+    const head = document.createElement("div");
+    const b = document.createElement("b");
+    b.textContent = "可辨識的印章（共 " + list.length + " 顆）：";
+    head.appendChild(b); info.appendChild(head);
+    for (const p of list) {
+      const d = document.createElement("div");
+      d.textContent = p.name + "　" + p.label + "　" + geometricId(p.fingerprint);
+      info.appendChild(d);
+    }
   }
 
   function currentEnrollment() {
@@ -650,21 +713,20 @@
   function bestFour(points) {
     if (points.length === 4) return points;
     if (points.length < 4) return null;
-    // 若多於 4 點，挑與已登記指紋最接近的 4 點組合
-    const enrolled = currentEnrollment().ratios;
+    // 最多處理 8 個接觸點，避免組合數過多
+    const limited = points.slice(0, 8);
+    const enrolled = StampCustom.allProfiles().map(p => p.fingerprint);
     let best = null;
-    const idx = points.map((_, i) => i);
-    const combos = combinations(idx, 4);
+    const combos = combinations(limited.map((_, i) => i), 4);
     for (const c of combos) {
-      const sel = c.map((i) => points[i]);
-      const err = l2(pairwiseRatios(sel), mode === "enroll" ? pairwiseRatios(sel) : enrolled);
+      const sel = c.map((i) => limited[i]);
+      const rs = pairwiseRatios(sel);
       if (mode === "enroll") {
-        // 配對時取彼此距離較分散的組合：用最大跨距
-        const ratios = pairwiseRatios(sel);
-        const spread = ratios[0];
+        const spread = rs[0];
         if (!best || spread > best.spread) best = { sel, spread, err: 0 };
-      } else if (!best || err < best.err) {
-        best = { sel, err };
+      } else {
+        const err = Math.min(...enrolled.map(r => l2(rs, r)));
+        if (!best || err < best.err) best = { sel, err };
       }
     }
     return best ? best.sel : null;
@@ -707,11 +769,17 @@
     const ratios = pairwiseRatios(four);
     if (mode === "enroll") {
       const name = (signerName.value || "林阿嬤").trim() || "林阿嬤";
-      const obj = { name, ratios, source: "enrolled", enrolledAt: taipeiNow() };
+      const cx = four.reduce((a, p) => a + p[0], 0) / 4;
+      const cy = four.reduce((a, p) => a + p[1], 0) / 4;
+      const span = Math.max(...four.map(p => Math.hypot(p[0] - cx, p[1] - cy))) || 1;
+      const pointsMm = four.map(p => [(p[0] - cx) / span * 15, -(p[1] - cy) / span * 15]);
+      const obj = { name, ratios, source: "enrolled", enrolledAt: taipeiNow(), pointsMm };
       saveEnrollment(obj);
       mode = "sign";
       document.getElementById("enrollBtn").textContent = "開始配對";
       refreshEnrollInfo();
+      refreshProfiles();
+      document.getElementById("simSelect").value = "legacy";
       stampStatus.textContent = "配對完成！之後用這顆印章蓋下即可簽章。";
       stampStatus.className = "status ok";
       pad.classList.add("ok");
@@ -726,10 +794,10 @@
       }, 1600);
       return;
     }
-    const enrolled = currentEnrollment();
-    const err = l2(ratios, enrolled.ratios);
+    const match = bestMatch(ratios);
+    const err = match.error;
     if (err <= tolerance) {
-      await completeSigning(ratios, err, "實體印章辨識通過");
+      await completeSigning(ratios, err, "實體印章辨識通過", match.profile);
     } else {
       pad.classList.add("bad");
       stampStatus.textContent = "這組點位和已配對的印章不同（誤差 " + err.toFixed(3) + "）。請再壓一次，或先做配對。";
@@ -738,8 +806,16 @@
   }
 
   function stampOverlayOnPreview(sealCanvas) {
-    // 把印章畫到文件預覽右下蓋章處
     const w = docCanvas.width, h = docCanvas.height;
+    if (sealCanvas.dataset.handwritten === "1") {
+      if (sourceKind === "sample") drawSampleDocument();
+      else if (uploadedPreview) docCtx.drawImage(uploadedPreview, 0, 0, w, h);
+      else drawUploadedPlaceholder(originalName);
+      const pos = signaturePlacement(w, h, sourceKind === "sample");
+      docCtx.drawImage(sealCanvas, pos.x, pos.y, pos.w, pos.h);
+      return;
+    }
+    // 把印章畫到文件預覽右下蓋章處
     if (sourceKind === "sample") {
       drawSampleDocument();
       docCtx.drawImage(sealCanvas, 468, 862, 204, 239);
@@ -752,27 +828,50 @@
     }
   }
 
-  async function completeSigning(ratios, err, how) {
+  // 手寫簽名位置，以左上角為原點
+  function signaturePlacement(w, h, sample) {
+    if (sample) {
+      const sw = 360 * w / 794;
+      const sh = sw * 510 / 900;
+      return { x: 382 * w / 794, y: 850 * h / 1123, w: sw, h: sh };
+    }
+    const sw = Math.min(w * 0.48, h * 0.4);
+    const sh = sw * 510 / 900;
+    return { x: w - sw - w * 0.05, y: h - sh - h * 0.04, w: sw, h: sh };
+  }
+
+  async function completeSigning(ratios, err, how, selectedProfile) {
     if (signed || busy) return;
     busy = true;
     try {
       if (!originalPdfBytes) originalPdfBytes = await buildSamplePdf();
-      const name = (currentEnrollment().name || signerName.value || "林阿嬤").trim() || "林阿嬤";
+      const profile = selectedProfile || bestMatch(ratios).profile;
+      const name = (profile.name || "林阿嬤").trim() || "林阿嬤";
+      const handwritten = profile.kind === "custom";
       const when = taipeiShort();
       const whenFull = taipeiNow();
-      const seal = drawSealWithDate(name, when);
+      const seal = handwritten ? StampCustom.renderSignatureCard(profile, when) : drawSealWithDate(name, when);
+      if (handwritten) seal.dataset.handwritten = "1";
       const sealView = document.getElementById("sealCanvas");
+      sealView.width = handwritten ? 900 : 360;
+      sealView.height = handwritten ? 510 : 360;
+      sealView.classList.toggle("handwritten", handwritten);
       sealView.getContext("2d").clearRect(0, 0, sealView.width, sealView.height);
       sealView.getContext("2d").drawImage(seal, 0, 0, sealView.width, sealView.height);
 
       const docHash = await sha256Hex(originalPdfBytes);
-      const gid = geometricId(currentEnrollment().ratios);
+      const gid = geometricId(profile.fingerprint);
       const audit = {
         time: whenFull,
         sha256: docHash,
         stampId: gid,
         signer: name,
         error: err,
+        profileId: profile.id,
+        handwritten: handwritten,
+        fingerprint: profile.fingerprint.slice(),
+        shortTime: when,
+        strokes: handwritten ? profile.signature.strokes : null,
         status: "驗證通過",
         how: how,
         ratios: ratios
@@ -787,7 +886,7 @@
       pad.classList.remove("bad");
       pad.classList.add("ok");
       padLabel.innerHTML = "簽章完成";
-      stampStatus.textContent = "印章辨識成功，簽章完成。";
+      stampStatus.textContent = "印章辨識成功，" + name + " 已完成簽章。";
       stampStatus.className = "status ok";
       setStep(3);
       document.getElementById("step3").classList.add("done");
@@ -801,6 +900,8 @@
         "<div><b>簽署人：</b>" + escapeHtml(audit.signer) + "</div>" +
         "<div><b>文件 SHA-256：</b>" + escapeHtml(audit.sha256) + "</div>" +
         "<div><b>印章幾何編號：</b>" + escapeHtml(audit.stampId) + "</div>" +
+        "<div><b>印章類型：</b>" + (audit.handwritten ? "客製手寫簽名" : "姓名印章") + "</div>" +
+        "<div><b>印章幾何指紋：</b>" + audit.fingerprint.map(r => r.toFixed(3)).join("、") + "</div>" +
         "<div><b>幾何誤差：</b>" + audit.error.toFixed(4) + "（寬容度 " + tolerance.toFixed(2) + "）</div>" +
         "<div><b>驗證狀態：</b>" + escapeHtml(audit.status) + "　" + escapeHtml(audit.how) + "</div>";
 
@@ -821,12 +922,66 @@
     }
   }
 
+  async function drawHandwrittenVectors(pdf, page, lib, audit, pos, pageHeight) {
+    const { rgb, LineCapStyle } = lib;
+    const strokes = audit.strokes;
+    // 外框、姓名與日期保留中文字形；手寫簽名使用 PDF 向量線。
+    const c = document.createElement("canvas");
+    c.width = 900; c.height = 510;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fffdf8";
+    ctx.strokeStyle = "#dc8b83";
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.roundRect(8, 8, 884, 494, 22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#a9433b";
+    ctx.textAlign = "center";
+    ctx.font = "700 42px 'Noto Sans TC', sans-serif";
+    ctx.fillText(audit.signer + "　" + audit.shortTime, 450, 455, 830);
+    const frame = await pdf.embedPng(await canvasToPngBytes(c));
+    page.drawImage(frame, { x: pos.x, y: pageHeight - pos.y - pos.h, width: pos.w, height: pos.h });
+
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const stroke of strokes) for (const q of stroke) {
+      x0 = Math.min(x0, q.x - q.w / 2); x1 = Math.max(x1, q.x + q.w / 2);
+      y0 = Math.min(y0, q.y - q.w / 2); y1 = Math.max(y1, q.y + q.w / 2);
+    }
+    const bw = Math.max(1e-6, x1 - x0), bh = Math.max(1e-6, y1 - y0);
+    const scale = Math.min(810 / bw, 325 / bh);
+    const ox = 45 + (810 - bw * scale) / 2 - x0 * scale;
+    const oy = 30 + (325 - bh * scale) / 2 - y0 * scale;
+    const k = pos.w / 900;
+    const color = rgb(18 / 255, 59 / 255, 122 / 255);
+    const map = q => ({
+      x: pos.x + (ox + q.x * scale) * k,
+      y: pageHeight - pos.y - (oy + q.y * scale) * k
+    });
+    for (const stroke of strokes) {
+      if (stroke.length === 1) {
+        const q = map(stroke[0]);
+        page.drawCircle({ x: q.x, y: q.y, size: Math.max(.3, stroke[0].w * scale * k / 2), color });
+        continue;
+      }
+      for (let i = 1; i < stroke.length; i++) {
+        const a = stroke[i - 1], b = stroke[i];
+        page.drawLine({
+          start: map(a), end: map(b),
+          thickness: Math.max(.35, (a.w + b.w) / 2 * scale * k),
+          color, lineCap: LineCapStyle ? LineCapStyle.Round : undefined
+        });
+      }
+    }
+  }
+
   async function makeSignedPdf(srcBytes, sealCanvas, audit) {
     if (!window.PDFLib) throw new Error("pdf-lib missing");
     const pdf = await PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true });
     const pages = pdf.getPages();
     const page = pages[pages.length - 1];
     const { width, height } = page.getSize();
+    if (audit.handwritten) {
+      const pos = signaturePlacement(width, height, sourceKind === "sample");
+      await drawHandwrittenVectors(pdf, page, PDFLib, audit, pos, height);
+    } else {
     const png = await canvasToPngBytes(sealCanvas);
     const img = await pdf.embedPng(png);
     let sealW = Math.min(120, width * 0.28);
@@ -841,6 +996,7 @@
       sy = 66;
     }
     page.drawImage(img, { x: sx, y: sy, width: sealW, height: sealH });
+    }
 
     const auditPng = await renderAuditPage(audit, originalName);
     const aimg = await pdf.embedPng(auditPng);
@@ -876,6 +1032,8 @@
       ["驗證狀態", audit.status],
       ["辨識方式", audit.how],
       ["印章幾何編號", audit.stampId],
+      ["印章類型", audit.handwritten ? "客製手寫簽名" : "姓名印章"],
+      ["印章幾何指紋", audit.fingerprint.map(r => r.toFixed(3)).join(" / ")],
       ["幾何誤差", audit.error.toFixed(4)],
       ["文件 SHA-256", audit.sha256]
     ];
@@ -893,7 +1051,7 @@
         y += 170;
       } else {
         ctx.fillText(text, 100, y + 52);
-        y += 130;
+        y += 112;
       }
     }
     ctx.fillStyle = "#6b5a48";
@@ -916,48 +1074,54 @@
     document.getElementById("downloadHint").textContent = "已開始下載：" + signedFileName;
   }
 
+  let simulating = false;
   async function simulateStamp() {
-    if (signed && mode !== "enroll") return;
-    setStep(2);
-    const rect = pad.getBoundingClientRect();
-    // 將 mm 座標旋轉並縮放到紅框內，證明辨識與旋轉、大小無關
-    const angle = 28 * Math.PI / 180;
-    const scale = Math.min(rect.width, rect.height) / 52;
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const mapped = STAMP_POINTS_MM.map(([x, y]) => {
-      const xr = x * Math.cos(angle) - y * Math.sin(angle);
-      const yr = x * Math.sin(angle) + y * Math.cos(angle);
-      return [cx + xr * scale, cy - yr * scale];
-    });
-    padLabel.style.opacity = "0.15";
-    for (let i = 0; i < mapped.length; i++) {
-      await wait(160);
-      const d = document.createElement("div");
-      d.className = "touchdot";
-      d.style.left = (mapped[i][0] - rect.left) + "px";
-      d.style.top = (mapped[i][1] - rect.top) + "px";
-      pad.appendChild(d);
-    }
-    await wait(220);
-    const ratios = pairwiseRatios(mapped);
-    if (mode === "enroll") {
-      await onFourPoints(mapped);
+    if ((signed && mode !== "enroll") || simulating || busy) return;
+    simulating = true;
+    try {
+      refreshProfiles();
+      const selectedId = document.getElementById("simSelect").value;
+      const selected = StampCustom.allProfiles().find(p => p.id === selectedId) || StampCustom.allProfiles()[0];
+      setStep(2);
+      const rect = pad.getBoundingClientRect();
+      // 將 mm 座標旋轉並縮放到紅框內，證明辨識與旋轉、大小無關
+      const angle = 28 * Math.PI / 180;
+      const scale = Math.min(rect.width, rect.height) / 52;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      clearDots();
+      const mapped = selected.sockets.map(([x, y]) => {
+        const xr = x * Math.cos(angle) - y * Math.sin(angle);
+        const yr = x * Math.sin(angle) + y * Math.cos(angle);
+        return [cx + xr * scale, cy - yr * scale];
+      });
+      padLabel.style.opacity = "0.15";
+      for (let i = 0; i < mapped.length; i++) {
+        await wait(160);
+        const d = document.createElement("div");
+        d.className = "touchdot";
+        d.style.left = (mapped[i][0] - rect.left) + "px";
+        d.style.top = (mapped[i][1] - rect.top) + "px";
+        pad.appendChild(d);
+      }
+      await wait(220);
+      const ratios = pairwiseRatios(mapped);
+      if (mode === "enroll") {
+        await onFourPoints(mapped);
+        return;
+      }
+      const match = bestMatch(ratios);
+      if (match.error <= tolerance) {
+        await completeSigning(ratios, match.error, "模擬實體印章蓋下", match.profile);
+      } else {
+        stampStatus.textContent = "模擬的印章沒有通過辨識（誤差 " + match.error.toFixed(3) + "）。";
+        stampStatus.className = "status bad";
+        pad.classList.add("bad");
+      }
+    } finally {
+      simulating = false;
       padLabel.style.opacity = "1";
-      return;
     }
-    const enrolled = currentEnrollment();
-    const err = l2(ratios, enrolled.ratios);
-    // 模擬使用預設 stamp_v1 幾何。若使用者配對了別的印章，模擬仍蓋下預設印章，可能對不上。
-    if (err <= tolerance) {
-      await completeSigning(ratios, err, "模擬實體印章蓋下");
-    } else {
-      // 示範按鈕應能走完流程：若目前配對的不是預設幾何，改以預設印章示範並提示
-      stampStatus.textContent = "模擬的是預設 stamp_v1 印章，和目前配對的印章不同（誤差 " + err.toFixed(3) + "）。";
-      stampStatus.className = "status bad";
-      pad.classList.add("bad");
-    }
-    padLabel.style.opacity = "1";
   }
 
   function wait(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -1013,7 +1177,10 @@
     signerName.value = "林阿嬤";
     mode = "sign";
     refreshEnrollInfo();
-    stampStatus.textContent = "已恢復預設印章（stamp_v1 四點）。";
+    refreshProfiles();
+    padLabel.innerHTML = signed ? "簽章完成" : "請把實體印章<br>壓在紅框內";
+    document.getElementById("enrollBtn").textContent = "開始配對";
+    stampStatus.textContent = "已清除手動配對，預設印章與客製印章仍可使用。";
     stampStatus.className = "status ok";
   });
 
@@ -1026,6 +1193,7 @@
       saveEnrollment({ name: e.name, ratios: DEFAULT_RATIOS, source: "default", pointsMm: STAMP_POINTS_MM });
     }
     refreshEnrollInfo();
+    refreshProfiles();
   });
 
   document.getElementById("downloadBtn").addEventListener("click", downloadSigned);
@@ -1075,11 +1243,17 @@
     pairwiseRatios,
     simulateStamp,
     getSignedBytes: () => signedPdfBytes,
-    isSigned: () => signed
+    isSigned: () => signed,
+    getProfiles: () => StampCustom.allProfiles(),
+    bestMatch
   };
+
+  window.addEventListener("storage", refreshProfiles);
+  window.addEventListener("pageshow", refreshProfiles);
 
   drawSampleDocument();
   refreshEnrollInfo();
+  refreshProfiles();
   setStep(1);
   if (window.PDFLib) {
     buildSamplePdf().then((b) => { originalPdfBytes = b; }).catch((e) => console.error(e));

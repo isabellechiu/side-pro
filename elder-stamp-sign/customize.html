@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客製化手寫印章｜電容印章簽章</title>
+<style>
+:root{--paper:#fbf6ec;--paper2:#f3ead8;--ink:#2b2118;--muted:#6b5a48;--red:#c3272b;--dark:#8e1b1f;--border:#e2d3b8;--ok:#1f7a3a}
+*{box-sizing:border-box}
+body{margin:0;font:20px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper)}
+header{text-align:center;padding:18px 14px 4px}
+h1{font-family:"Noto Serif TC",serif;font-size:32px;color:var(--dark);margin:0}
+h2{font-size:26px;margin:0 0 12px;color:var(--dark)}
+h3{font-size:22px;margin:14px 0 8px}
+p{font-size:20px;margin:8px 0}
+main{max-width:720px;margin:0 auto;padding:8px 12px 40px}
+section{background:#fffdf8;border:2px solid var(--border);border-radius:18px;padding:16px;margin:14px 0}
+button,a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;font-family:inherit;font-size:24px;font-weight:700;line-height:1.3;min-height:60px;padding:12px 14px;border-radius:16px;border:3px solid var(--red);background:#fff;color:var(--dark);cursor:pointer;flex:1 1 180px}
+button.primary,a.primary{background:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.delete{border-color:#8a7865;color:#513f30;flex:1 1 110px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+input[type=text]{font:inherit;font-size:24px;padding:10px 12px;border:3px solid var(--border);border-radius:12px;width:100%;background:#fff}
+label{display:block;font-weight:700;margin-bottom:6px}
+#sigPad{width:100%;height:auto;aspect-ratio:3/2;display:block;background:#fff;border:3px dashed #a58d6f;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.steps{display:flex;gap:6px;max-width:720px;margin:12px auto;padding:0 12px}
+.step{flex:1;text-align:center;font-size:18px;font-weight:700;padding:8px 3px;border:2px solid var(--border);border-radius:12px;background:var(--paper2);color:var(--muted)}
+.step.active{border-color:var(--red);color:var(--dark);background:#fff}
+.step.done{border-color:var(--ok);color:var(--ok)}
+.msg{font-size:20px;font-weight:700;white-space:pre-wrap;word-break:break-word}
+.msg.bad{color:#9a3412}.msg.good{color:var(--ok)}
+.hint{font-size:18px;color:var(--muted)}
+.previews{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview canvas{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--border);border-radius:12px}
+.preview .caption{text-align:center;font-size:18px;font-weight:700;margin:4px 0}
+@media(max-width:360px){.previews{grid-template-columns:1fr}}
+.details{background:var(--paper2);padding:10px 12px;border-radius:12px;font-size:18px;word-break:break-word}
+.profile{border-top:2px solid var(--border);padding:12px 0}
+.profile canvas{width:100%;max-width:300px;height:auto;display:block;margin:6px 0}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+</head>
+<body>
+<header>
+<h1>客製化手寫印章</h1>
+<p>寫下您的簽名，做成專屬的印章。</p>
+</header>
+<div class="steps" aria-label="步驟">
+<div class="step active" id="s1">1. 寫簽名</div>
+<div class="step" id="s2">2. 產生點位</div>
+<div class="step" id="s3">3. 儲存與列印</div>
+</div>
+<main>
+<section id="section1">
+<h2>1. 寫下您的簽名</h2>
+<label for="name">簽章姓名</label>
+<input type="text" id="name" maxlength="8" value="林阿嬤" autocomplete="off">
+<p>請在白框內，用手指或筆簽名。</p>
+<canvas id="sigPad" width="900" height="600" aria-label="手寫簽名區"></canvas>
+<div class="row">
+<button type="button" id="undoBtn">復原上一筆</button>
+<button type="button" id="clearBtn">清除重寫</button>
+</div>
+<div class="row"><button type="button" class="primary" id="genBtn">2. 產生專屬印章點位</button></div>
+<div class="msg" id="msg1" role="status"></div>
+</section>
+
+<section id="section2">
+<h2>2. 專屬印章點位</h2>
+<p>每顆印章都有不同的四個接觸點。簽署時，手機靠這些點位分辨是誰的印章。</p>
+<div id="patternInfo" class="details">還沒有產生點位。</div>
+<div class="previews" style="margin-top:12px">
+<div class="preview"><div class="caption">頂面凸起簽名</div><canvas id="topPreview" width="400" height="400"></canvas></div>
+<div class="preview"><div class="caption">底面觸點與銅箔</div><canvas id="bottomPreview" width="400" height="400"></canvas></div>
+</div>
+<p class="hint">底面以印章朝上時的 X、Y 座標繪製。頂面簽名凸起 1.2 mm。底面前側（下方）接出銅箔通往握把；棕色為銅箔槽，紅色為導電觸點凹槽。</p>
+<div class="row"><button type="button" id="regenBtn" disabled>重新產生點位</button></div>
+</section>
+
+<section id="section3">
+<h2>3. 儲存與下載</h2>
+<div class="row">
+<button type="button" class="primary" id="saveBtn" disabled>儲存這顆印章</button>
+<button type="button" class="primary" id="stlBtn" disabled>下載 3D 列印 STL</button>
+<button type="button" id="jsonBtn" disabled>下載印章資料 JSON</button>
+</div>
+<p class="hint">請先儲存，簽署頁面才會認得這顆印章。JSON 可以備份，或匯入另一支手機。</p>
+<div class="msg" id="msg3" role="status"></div>
+<div class="row"><a class="btn" href="index.html" id="goSign">前往簽署文件</a></div>
+</section>
+
+<section id="profilesSection">
+<h2>已儲存的印章</h2>
+<div id="profileList"></div>
+<div class="row">
+<button type="button" id="newBtn">製作另一顆印章</button>
+<label for="importInput" class="importlabel" id="importLabel" style="display:flex;align-items:center;justify-content:center;text-align:center;font:700 24px/1.3 inherit;font-family:inherit;font-size:24px;min-height:60px;padding:12px 14px;border-radius:16px;border:3px solid #c3272b;background:#fff;color:#8e1b1f;cursor:pointer;flex:1 1 180px;margin:0">匯入印章資料 JSON</label>
+<input type="file" id="importInput" accept="application/json,.json">
+</div>
+<div class="msg" id="msgList" role="status"></div>
+</section>
+</main>
+<script src="custom-core.js"></script>
+<script>
+(function(){
+"use strict";
+const S=window.StampCustom;
+const $=id=>document.getElementById(id);
+let strokes=[], active=null, draft=null, saved=false, built=null, building=false;
+const canvas=$("sigPad"), ctx=canvas.getContext("2d");
+
+function msg(id,text,type){const el=$(id);el.textContent=text;el.className="msg "+(type||"");}
+function steps(n){for(let i=1;i<=3;i++){$( "s"+i).className="step "+(i<n?"done":i===n?"active":"");}}
+function redraw(){
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle="#eadfcb";ctx.lineWidth=2;ctx.setLineDash([12,10]);
+ ctx.beginPath();ctx.moveTo(50,450);ctx.lineTo(850,450);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle="#123b7a";ctx.fillStyle="#123b7a";ctx.lineCap="round";ctx.lineJoin="round";
+ for(const s of strokes){
+  for(let i=0;i<s.length;i++){
+   const a=s[Math.max(0,i-1)],b=s[i];
+   ctx.beginPath();ctx.lineWidth=(a.w+b.w)/2*600;
+   ctx.moveTo(a.x*600,a.y*600);ctx.lineTo(b.x*600,b.y*600);ctx.stroke();
+   ctx.beginPath();ctx.arc(b.x*600,b.y*600,b.w*600/2,0,Math.PI*2);ctx.fill();
+  }
+ }
+ if(!strokes.length){
+  ctx.fillStyle="#9a8b78";ctx.font="48px 'Noto Sans TC',sans-serif";ctx.textAlign="center";
+  ctx.fillText("請在這裡簽名",450,300);
+ }
+}
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return {
+  x:Math.max(0,Math.min(1.5,(e.clientX-r.left)/r.width*1.5)),
+  y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))
+ };
+}
+function widthFor(e,prev,p,dt){
+ if(e.pointerType==="pen" && e.pressure>0) return 0.008+0.026*Math.max(0,Math.min(1,e.pressure));
+ const speed=prev?Math.hypot((p.x-prev.x)*600,(p.y-prev.y)*600)/Math.max(1,dt):0;
+ return Math.max(0.010,Math.min(0.028,0.028-speed*0.009));
+}
+function changedSignature(){
+ // 已儲存的印章不再更改；繼續編輯會建立一顆新印章。
+ built=null;
+ if(draft){
+   if(saved){draft=null;saved=false;}
+   else if(strokes.length){draft.name=nameValue();draft.signature.strokes=copyStrokes();}
+ }
+ updateButtons();drawPreviews();
+}
+function nameValue(){return $("name").value.trim();}
+function copyStrokes(){return strokes.map(s=>s.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4),w:+p.w.toFixed(4)})));}
+
+canvas.addEventListener("pointerdown",e=>{
+ if(active!==null)return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ e.preventDefault();
+ active=e.pointerId;
+ try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+ const p=point(e);
+ strokes.push([{x:p.x,y:p.y,w:widthFor(e,null,p,16)}]);
+ lastTime=e.timeStamp;
+ changedSignature();redraw();
+});
+let lastTime=0;
+function addMove(e){
+ const s=strokes[strokes.length-1];if(!s)return;
+ const prev=s[s.length-1],p=point(e);
+ if(Math.hypot(p.x-prev.x,p.y-prev.y)<0.002)return;
+ const target=widthFor(e,prev,p,e.timeStamp-lastTime);
+ lastTime=e.timeStamp;
+ s.push({x:p.x,y:p.y,w:prev.w*0.65+target*0.35});
+}
+canvas.addEventListener("pointermove",e=>{
+ if(e.pointerId!==active)return;
+ e.preventDefault();
+ const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[];
+ if(events.length)events.forEach(addMove);else addMove(e);
+ redraw();
+});
+function endPointer(e){
+ if(e.pointerId!==active)return;
+ active=null;changedSignature();redraw();
+}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("lostpointercapture",endPointer);
+
+$("undoBtn").addEventListener("click",()=>{strokes.pop();changedSignature();redraw();});
+$("clearBtn").addEventListener("click",()=>{strokes=[];changedSignature();redraw();});
+$("name").addEventListener("input",()=>{
+ if(saved){draft=null;saved=false;}
+ if(draft)draft.name=nameValue();
+ updateButtons();
+});
+
+function knownRatios(excludeId){
+ return S.allProfiles().filter(p=>p.id!==excludeId).map(p=>p.fingerprint);
+}
+function uid(){
+ return "custom-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
+}
+function syncDraft(){
+ if(!draft)return false;
+ if(!saved){
+   draft.name=nameValue();
+   draft.signature.strokes=copyStrokes();
+ }
+ if(!draft.name){msg("msg1","請輸入簽章姓名。","bad");return false;}
+ if(!S.validStrokes(draft.signature.strokes)){msg("msg1","請先寫下簽名。","bad");return false;}
+ return true;
+}
+function makeDraft(){
+ if(!nameValue()){msg("msg1","請輸入簽章姓名。","bad");return;}
+ if(!strokes.length){msg("msg1","請先在白色框內寫下簽名。","bad");return;}
+ const len=strokes.reduce((sum,s)=>sum+s.reduce((a,p,i)=>i?a+Math.hypot(p.x-s[i-1].x,p.y-s[i-1].y):a,0),0);
+ if(len<0.03){msg("msg1","簽名太短了，請寫完整一點。","bad");return;}
+ msg("msg1","正在產生點位…","");
+ try{
+   // 重新產生尚未儲存的草稿時，保留原本草稿以外的所有印章作為比對依據。
+   const g=S.generatePattern(knownRatios());
+   const fp=S.ratios(g.sockets);
+   draft={
+     format:"elder-stamp-sign",version:2,id:uid(),name:nameValue(),
+     createdAt:new Date().toISOString(),
+     signature:{coordinateSystem:"normalized; x right, y down; aspect ratio 3:2",strokes:copyStrokes()},
+     units:"mm",sockets:g.sockets,fingerprint:fp,stampId:S.stampId(fp),copper:g.check.route
+   };
+   saved=false;built=null;
+   msg("msg1","點位已產生。","good");msg("msg3","","");
+   steps(2);updateButtons();drawPreviews();
+   $("section2").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(e){msg("msg1",e.message,"bad");}
+}
+$("genBtn").addEventListener("click",makeDraft);
+$("regenBtn").addEventListener("click",()=>{
+ if(saved){msg("msg3","這顆印章已儲存。若要製作新的印章，請按下方「製作另一顆印章」。","bad");return;}
+ makeDraft();
+});
+
+function updateButtons(){
+ const ready=!!draft&&S.validStrokes(saved?draft.signature.strokes:strokes)&&!!(saved?draft.name:nameValue());
+ $("regenBtn").disabled=!draft||saved;
+ $("saveBtn").disabled=!ready||saved;
+ $("saveBtn").textContent=saved?"已儲存":"儲存這顆印章";
+ $("stlBtn").disabled=!ready||building;
+ $("jsonBtn").disabled=!ready;
+}
+function rounded(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+function drawPreviews(){
+ const t=$("topPreview").getContext("2d"),b=$("bottomPreview").getContext("2d");
+ for(const c of [t,b]){c.fillStyle="#fff";c.fillRect(0,0,400,400);}
+ const sc=7.6,cx=200,cy=190;
+ const X=x=>cx+x*sc,Y=y=>cy-y*sc;
+ const currentStrokes=draft?(saved?draft.signature.strokes:strokes):strokes;
+ t.fillStyle="#dce9e5";t.strokeStyle="#286e70";t.lineWidth=3;
+ t.beginPath();t.arc(cx,cy,22*sc,0,Math.PI*2);t.fill();t.stroke();
+ t.fillStyle="#f1eee5";t.strokeStyle="#729a98";
+ t.beginPath();t.arc(cx,cy,19*sc,0,Math.PI*2);t.fill();t.stroke();
+ if(currentStrokes&&currentStrokes.length){
+   const top=S.topSignature(currentStrokes);
+   t.strokeStyle="#123b7a";t.fillStyle="#123b7a";t.lineCap="round";t.lineJoin="round";
+   for(const s of top)for(let i=0;i<s.length;i++){
+     const a=s[Math.max(0,i-1)],p=s[i];
+     t.beginPath();t.lineWidth=(a.w+p.w)/2*sc;
+     t.moveTo(X(a.x),Y(a.y));t.lineTo(X(p.x),Y(p.y));t.stroke();
+   }
+ }
+ b.fillStyle="#f3ead8";b.strokeStyle="#6b5a48";b.lineWidth=3;
+ rounded(b,X(-20),Y(20),40*sc,40*sc,5*sc);b.fill();b.stroke();
+ b.strokeStyle="#a99a86";b.lineWidth=1.5;b.setLineDash([6,5]);
+ b.strokeRect(X(-16),Y(16),32*sc,32*sc);b.setLineDash([]);
+ const info=$("patternInfo");info.textContent="";
+ if(!draft){info.textContent="還沒有產生點位。";return;}
+ b.save();rounded(b,X(-20),Y(20),40*sc,40*sc,5*sc);b.clip();
+ b.strokeStyle="#d99a43";b.lineWidth=5*sc;b.lineCap="round";b.lineJoin="round";
+ for(const [a,c] of draft.copper.segments){
+   b.beginPath();b.moveTo(X(a[0]),Y(a[1]));b.lineTo(X(c[0]),Y(c[1]));b.stroke();
+ }
+ b.restore();
+ draft.sockets.forEach((p,i)=>{
+   b.fillStyle="#c3272b";b.beginPath();b.arc(X(p[0]),Y(p[1]),3.1*sc,0,Math.PI*2);b.fill();
+   b.fillStyle="#fff";b.font="700 24px sans-serif";b.textAlign="center";b.textBaseline="middle";
+   b.fillText("ABCD"[i],X(p[0]),Y(p[1])+1);
+ });
+ b.fillStyle="#6b5a48";b.font="28px 'Noto Sans TC',sans-serif";b.textAlign="center";b.textBaseline="alphabetic";
+ 
+ t.fillStyle="#6b5a48";t.font="20px 'Noto Sans TC',sans-serif";t.textAlign="center";
+ 
+ const others=knownRatios(draft.id);
+ const sep=Math.min(...others.map(r=>S.l2(r,draft.fingerprint)));
+ const lines=[
+  "印章編號："+draft.stampId,
+  "凹槽中心（mm）："+draft.sockets.map((p,i)=>"ABCD"[i]+" ("+p[0].toFixed(1)+", "+p[1].toFixed(1)+")").join("、"),
+  "幾何指紋："+draft.fingerprint.map(r=>r.toFixed(3)).join("、"),
+  "與其他印章的最小差異："+(Number.isFinite(sep)?sep.toFixed(3):"—")+"（辨識寬容度 0.12）"
+ ];
+ for(const line of lines){const d=document.createElement("div");d.textContent=line;info.appendChild(d);}
+}
+async function ensureSTL(p){
+ if(built&&built.key===JSON.stringify(p))return built.result;
+ const snapshot=JSON.stringify(p);
+ const result=await S.buildSTL(p);
+ built={key:snapshot,result};
+ return result;
+}
+$("saveBtn").addEventListener("click",()=>{
+ if(!syncDraft())return;
+ try{
+   const check=S.patternCheck(draft.sockets,knownRatios(draft.id));
+   if(!check.ok)throw new Error("這組點位與其他印章太接近，請按「重新產生點位」。");
+   const list=S.loadProfiles();
+   list.push(JSON.parse(JSON.stringify(draft)));
+   S.saveProfiles(list);
+   try{localStorage.setItem("elder-stamp-sign-last-profile",draft.id);}catch(_){}
+   saved=true;steps(3);
+   msg("msg3","已儲存「"+draft.name+"」的印章。可以下載 STL 列印，或直接前往簽署。","good");
+   $("goSign").href="index.html?profile="+encodeURIComponent(draft.id);
+   updateButtons();renderList();drawPreviews();
+ }catch(e){msg("msg3","無法儲存："+e.message,"bad");}
+});
+$("stlBtn").addEventListener("click",async()=>{
+ if(building||!syncDraft())return;
+ building=true;updateButtons();
+ msg("msg3","正在產生並檢查 3D 模型…","");
+ await new Promise(r=>setTimeout(r,30));
+ try{
+   const p=JSON.parse(JSON.stringify(draft));
+   const out=await ensureSTL(p);
+   S.download(out.bytes,S.safeName(p.name)+"_印章.stl","model/stl");
+   msg("msg3","STL 已產生，模型檢查通過（封閉的單一實體）。"+(saved?"":" 還沒儲存這顆印章，請按「儲存這顆印章」。"),"good");
+ }catch(e){console.error(e);msg("msg3","無法產生 STL："+e.message,"bad");}
+ finally{building=false;updateButtons();}
+});
+$("jsonBtn").addEventListener("click",()=>{
+ if(!syncDraft())return;
+ S.download(JSON.stringify(draft,null,2),S.safeName(draft.name)+"_印章資料.json","application/json");
+});
+
+function button(text,fn,cls){
+ const b=document.createElement("button");b.type="button";b.textContent=text;
+ if(cls)b.className=cls;b.addEventListener("click",fn);return b;
+}
+function loadProfile(p){
+ draft=JSON.parse(JSON.stringify(p));saved=true;built=null;
+ strokes=draft.signature.strokes.map(s=>s.map(q=>({...q})));
+ $("name").value=draft.name;
+ $("goSign").href="index.html?profile="+encodeURIComponent(draft.id);
+ redraw();drawPreviews();updateButtons();steps(3);
+ msg("msg3","已開啟「"+draft.name+"」的印章，可以再次下載。若修改簽名或姓名，需要重新產生點位並儲存成新印章。","good");
+ $("section3").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderList(){
+ const box=$("profileList");box.textContent="";
+ const list=S.loadProfiles();
+ if(!list.length){const p=document.createElement("p");p.className="hint";p.textContent="還沒有儲存客製印章。可以為爸爸、媽媽分別製作一顆。";box.appendChild(p);return;}
+ for(const p of list){
+   const d=document.createElement("div");d.className="profile";
+   const title=document.createElement("h3");title.textContent=p.name;d.appendChild(title);
+   const c=document.createElement("canvas");c.width=600;c.height=240;
+   S.drawStrokes(c.getContext("2d"),p.signature.strokes,10,10,580,220,"#123b7a");d.appendChild(c);
+   const id=document.createElement("div");id.textContent=p.stampId;id.className="hint";d.appendChild(id);
+   const row=document.createElement("div");row.className="row";
+   row.appendChild(button("開啟",()=>loadProfile(p)));
+   row.appendChild(button("刪除",()=>{
+     if(!confirm("確定要刪除「"+p.name+"」的印章嗎？"))return;
+     try{
+       S.saveProfiles(S.loadProfiles().filter(q=>q.id!==p.id));
+       if(draft&&draft.id===p.id)resetEditor();
+       renderList();drawPreviews();msg("msgList","已刪除「"+p.name+"」的印章。","good");
+     }catch(e){msg("msgList","無法刪除："+e.message,"bad");}
+   },"delete"));
+   d.appendChild(row);box.appendChild(d);
+ }
+}
+function resetEditor(){
+ strokes=[];draft=null;saved=false;built=null;active=null;
+ $("name").value="";
+ $("goSign").href="index.html";
+ msg("msg1","","");msg("msg3","","");
+ redraw();drawPreviews();updateButtons();steps(1);
+}
+$("newBtn").addEventListener("click",()=>{resetEditor();$("section1").scrollIntoView({behavior:"smooth",block:"start"});$("name").focus({preventScroll:true});});
+$("importInput").addEventListener("change",async e=>{
+ const f=e.target.files&&e.target.files[0];e.target.value="";
+ if(!f)return;
+ try{
+   if(f.size>2*1024*1024)throw new Error("檔案太大。");
+   const p=JSON.parse(await f.text());
+   if(!p||p.format!=="elder-stamp-sign"||p.version!==2||typeof p.name!=="string"||!p.name.trim()||p.name.length>8||!S.validStrokes(p.signature&&p.signature.strokes))
+     throw new Error("這不是有效的印章資料檔。");
+   const list=S.loadProfiles();
+   if(list.some(q=>q.id===p.id))throw new Error("這顆印章已經儲存在這支裝置上。");
+   const check=S.patternCheck(p.sockets,knownRatios());
+   if(!check.ok)throw new Error("這顆印章的點位不符合規格，或與已儲存的印章太相似。");
+   const fp=S.ratios(p.sockets);
+   const clean={format:"elder-stamp-sign",version:2,id:typeof p.id==="string"&&p.id.startsWith("custom-")?p.id:uid(),
+     name:p.name.trim(),createdAt:typeof p.createdAt==="string"?p.createdAt:new Date().toISOString(),
+     signature:{coordinateSystem:"normalized; x right, y down; aspect ratio 3:2",strokes:p.signature.strokes},
+     units:"mm",sockets:p.sockets,fingerprint:fp,stampId:S.stampId(fp),copper:check.route};
+   list.push(clean);S.saveProfiles(list);renderList();drawPreviews();
+   msg("msgList","已匯入「"+clean.name+"」的印章。","good");
+ }catch(err){msg("msgList","無法匯入："+err.message,"bad");}
+});
+window.addEventListener("storage",()=>{renderList();drawPreviews();});
+window.__customApp={
+ getDraft:()=>draft,
+ getStrokes:()=>strokes,
+ ensureSTL:async()=>{if(!syncDraft())throw new Error("沒有可產生的印章");return ensureSTL(JSON.parse(JSON.stringify(draft)));}
+};
+redraw();drawPreviews();updateButtons();renderList();
+})();
+</script>
+</body>
+</html>
